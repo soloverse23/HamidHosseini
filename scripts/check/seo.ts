@@ -152,7 +152,7 @@ for (const [path, page] of pages) {
 
 // ---- 4. Sitemaps ----
 const sitemapUrls: string[] = [];
-for (const f of files.filter((f) => /\/sitemap-\d+\.xml$/.test(f))) {
+for (const f of files.filter((f) => /\/sitemap-[a-z]+-\d+\.xml$/.test(f))) {
   for (const m of readFileSync(f, 'utf8').matchAll(/<loc>([^<]*)<\/loc>/g)) sitemapUrls.push(unescape(m[1]));
 }
 if (!sitemapUrls.length) error('sitemap', 'no URLs found in sitemap-*.xml');

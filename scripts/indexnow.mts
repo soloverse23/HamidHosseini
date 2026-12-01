@@ -18,7 +18,7 @@ const days = daysAt >= 0 ? Number(args.splice(daysAt, 2)[1]) : 2;
 
 async function changedUrls(): Promise<string[]> {
   const since = Date.now() - days * 86_400_000;
-  const index = await (await fetch(`${origin}/sitemap-index.xml`)).text();
+  const index = await (await fetch(`${origin}/sitemap.xml`)).text();
   const urls = new Set(['en', 'ro', 'ar', 'fa', 'ur'].map((l) => `${origin}/${l}/`));
   for (const [, map] of index.matchAll(/<loc>([^<]+)<\/loc>/g)) {
     const xml = await (await fetch(map)).text();

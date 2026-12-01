@@ -30,7 +30,7 @@ export function GET({ site }: APIContext) {
     `- [Full text index](${o}/llms-full.txt): every writing, lecture series and the 100 most recent notes as plain text`,
     `- [Quran translation, full text](${o}/llms-quran.txt): every translated verse with its Arabic, notes and page URL`,
     `- [RSS feed](${o}/rss.xml)`,
-    `- [Sitemap](${o}/sitemap-index.xml)`,
+    `- [Sitemap](${o}/sitemap.xml)`,
     '',
     '## Original channels',
     `- [Telegram](${CHANNEL_URLS.telegram})`,

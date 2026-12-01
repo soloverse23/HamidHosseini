@@ -19,7 +19,7 @@ export function GET({ site }: APIContext) {
     'Disallow: /admin/',
     '',
     ...AI_AGENTS.flatMap((a) => [`User-agent: ${a}`, 'Allow: /', 'Disallow: /admin/', '']),
-    `Sitemap: ${origin}/sitemap-index.xml`,
+    `Sitemap: ${origin}/sitemap.xml`,
     `# LLM-friendly summary: ${origin}/llms.txt`,
     '',
   ].join('\n');

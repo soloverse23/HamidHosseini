@@ -2,7 +2,7 @@ import { defineConfig } from 'astro/config';
 import sitemap from '@astrojs/sitemap';
 import pdfjs from './scripts/pdfjs/integration.ts';
 import search from './scripts/search/integration.ts';
-import { closeSync, openSync, readFileSync, readSync } from 'node:fs';
+import { closeSync, openSync, readFileSync, readSync, renameSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { PRODUCTION_URL } from './src/lib/site.ts';
 import { isThin } from './src/lib/text.ts';
@@ -57,6 +57,26 @@ const notCanonical = (page) => {
 
 const SITE = process.env.SITE_URL ?? PRODUCTION_URL;
 
+// One sitemap file per section, so Search Console reports each on its own and a
+// problem in one does not hold back the rest. Anything unmatched lands in "pages".
+const section = (pattern) => (item) => (pattern.test(new URL(item.url).pathname) ? item : undefined);
+const SITEMAP_SECTIONS = {
+  quran: section(/^\/\w\w\/quran\//),
+  notes: section(/^\/\w\w\/notes\//),
+  articles: section(/^\/\w\w\/articles\//),
+  videos: section(/^\/\w\w\/(videos|series|shorts)\//),
+  books: section(/^\/\w\w\/books\//),
+};
+
+// The index is served at the conventional /sitemap.xml (the plugin can only name
+// it <base>-index.xml). Must come after sitemap() in the integrations list.
+const sitemapIndexName = () => ({
+  name: 'sitemap-index-name',
+  hooks: {
+    'astro:build:done': ({ dir }) => renameSync(new URL('sitemap-index.xml', dir), new URL('sitemap.xml', dir)),
+  },
+});
+
 export default defineConfig({
   site: SITE,
   trailingSlash: 'always',
@@ -71,6 +91,9 @@ export default defineConfig({
     search(),
     pdfjs(),
     sitemap({
+      chunks: SITEMAP_SECTIONS,
+      // Only hreflang links are used; leave the news, image and video schemas out.
+      namespaces: { news: false, image: false, video: false },
       // Telegram posts are Persian and mirrored in five UIs; keep the sitemap to
       // the Persian copy (posts, the list and its topics) and skip pagination.
       filter: (page) =>
@@ -112,6 +135,7 @@ export default defineConfig({
       },
       i18n: { defaultLocale: 'en', locales: { en: 'en', ro: 'ro', ar: 'ar', fa: 'fa', ur: 'ur' } },
     }),
+    sitemapIndexName(),
   ],
   vite: {
     build: { assetsInlineLimit: 0 },
