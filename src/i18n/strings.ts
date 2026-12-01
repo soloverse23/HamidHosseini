@@ -3,6 +3,9 @@ import type { Locale } from './locales';
 const en = {
   name: 'Seyyed Hamid Hosseini',
   tagline: 'Works, Projects and Dialogues',
+  /** Meta description of the home page. */
+  homeDescription:
+    'The works of Seyyed Hamid Hosseini, researcher and teacher of the Quran, Hadith and Islamic theology: a reasoned Persian translation of the Quran, notes, video talks in five languages, books and articles.',
   skip: 'Skip to content',
   nav: {
     home: 'Home',
@@ -335,6 +338,8 @@ const ro: Strings = {
   ...en,
   name: 'Seyyed Hamid Hosseini',
   tagline: 'Lucrări, proiecte și dialoguri',
+  homeDescription:
+    'Lucrările lui Seyyed Hamid Hosseini, cercetător și profesor de studii coranice, hadith și teologie islamică: o traducere argumentată a Coranului în persană, note, prelegeri video în cinci limbi, cărți și articole.',
   skip: 'Sari la conținut',
   nav: {
     home: 'Acasă',
@@ -665,6 +670,8 @@ const ar: Strings = {
   ...en,
   name: 'السيد حميد الحسيني',
   tagline: 'آثار ومشاريع وحوارات',
+  homeDescription:
+    'أعمال السيد حميد الحسيني، الباحث والمدرّس في علوم القرآن والحديث وعلم الكلام الإسلامي: ترجمة مستدلّة للقرآن إلى الفارسية، وملاحظات، ومحاضرات مرئية بخمس لغات، وكتب ومقالات.',
   skip: 'انتقل إلى المحتوى',
   nav: {
     home: 'الرئيسية',
@@ -993,6 +1000,8 @@ const fa: Strings = {
   ...en,
   name: 'سید حمید حسینی',
   tagline: 'آثار، فعالیت‌ها و گفتگوها',
+  homeDescription:
+    'آثار سید حمید حسینی، پژوهشگر و مدرس قرآن، حدیث و کلام اسلامی: ترجمه مستدل قرآن، یادداشت‌ها، گفتارهای ویدئویی به پنج زبان، کتاب‌ها و مقاله‌ها.',
   skip: 'رفتن به محتوا',
   nav: {
     home: 'خانه',
@@ -1322,6 +1331,8 @@ const ur: Strings = {
   ...en,
   name: 'سید حمید حسینی',
   tagline: 'تصانیف، منصوبے اور مکالمے',
+  homeDescription:
+    'سید حمید حسینی کی تصانیف، جو قرآن، حدیث اور علمِ کلام کے محقق اور مدرس ہیں: قرآن کا مدلل فارسی ترجمہ، تحریریں، پانچ زبانوں میں ویڈیو گفتگوئیں، کتابیں اور مضامین۔',
   skip: 'مواد پر جائیں',
   nav: {
     home: 'صفحۂ اول',

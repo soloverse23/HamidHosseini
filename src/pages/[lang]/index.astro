@@ -123,7 +123,7 @@ const jsonLd = [
     '@id': `${origin}/#website`,
     url: `${origin}/${locale}/`,
     name: s.name,
-    description: s.tagline,
+    description: s.homeDescription,
     inLanguage: locale,
     publisher: { '@id': `${origin}/#person` },
     potentialAction: {
@@ -137,7 +137,7 @@ const jsonLd = [
 ];
 ---
 
-<Base locale={locale} path="" jsonLd={jsonLd}>
+<Base locale={locale} path="" description={s.homeDescription} jsonLd={jsonLd}>
   <!-- ============ Hero ============ -->
   <section class="wrap hero">
     <div class="hero__intro">

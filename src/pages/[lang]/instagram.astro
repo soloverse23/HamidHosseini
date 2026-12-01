@@ -17,9 +17,11 @@ const profile = instagram.profiles.main;
 // Manually listed posts that the fetcher hasn't picked up yet.
 const known = new Set(items.map((i) => i.id));
 const manual = instagramManualPosts.filter((u) => !known.has(u.match(/\/(?:p|reel|tv)\/([^/?]+)/)?.[1] ?? ''));
+// With no posts to show the page is only a pointer to Instagram: keep it out of search until it has content.
+const empty = items.length === 0 && manual.length === 0;
 ---
 
-<Base locale={locale} path="instagram" crumbs={[{ name: s.sections.instagram.title, path: 'instagram' }]} title={s.sections.instagram.title} description={s.sections.instagram.lede}>
+<Base locale={locale} path="instagram" noindex={empty} alternates={!empty} crumbs={[{ name: s.sections.instagram.title, path: 'instagram' }]} title={s.sections.instagram.title} description={s.sections.instagram.lede}>
   <div class="wrap">
     <Chapter locale={locale} no={7} title={s.sections.instagram.title} lede={s.sections.instagram.lede}>
       {profile?.followers && <span class="meta">{s.followers(compact(locale, profile.followers))}</span>}
