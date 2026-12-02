@@ -1,16 +1,37 @@
 {
  "source": "tiktok",
- "updatedAt": "2026-12-01T06:55:02.957Z",
+ "updatedAt": "2026-12-02T04:29:26.863Z",
  "profiles": {
   "main": {
    "name": "Islam De Ce Si Cum?",
    "handle": "@islam.de.ce.si.cum",
    "url": "https://www.tiktok.com/@islam.de.ce.si.cum",
    "description": "Răspunsurile lui Hamid Hosseini la cele mai importante întrebări religioase",
-   "followers": 7318
+   "followers": 7434
   }
  },
  "items": [
+  {
+   "title": "La mulți ani de ziua națională dragi prieteni români am…",
+   "source": "tiktok",
+   "id": "7714369425788570882",
+   "url": "https://www.tiktok.com/@islam.de.ce.si.cum/video/7714369425788570882",
+   "date": "2026-12-01T16:13:24.000Z",
+   "kind": "short",
+   "lang": "ro",
+   "text": "#fyp #românia #1decembrie #emotii",
+   "media": [
+    {
+     "kind": "video",
+     "src": "/media/tiktok/7714369425788570882.webp",
+     "width": 540,
+     "height": 960,
+     "duration": 19
+    }
+   ],
+   "views": 10500,
+   "likes": 1566
+  },
   {
    "source": "tiktok",
    "id": "7712897071119863062",
@@ -28,8 +49,8 @@
      "duration": 8
     }
    ],
-   "views": 6029,
-   "likes": 477
+   "views": 14200,
+   "likes": 963
   },
   {
    "title": "De ce bărbații musulmani evită aurul Dar poartă inel de…",
@@ -49,8 +70,8 @@
      "duration": 24
     }
    ],
-   "views": 31700,
-   "likes": 1499
+   "views": 51300,
+   "likes": 2095
   },
   {
    "title": "AI auzit de halal și haram Dar nu știi ce înseamnă e simplu…",
@@ -70,8 +91,8 @@
      "duration": 26
     }
    ],
-   "views": 4944,
-   "likes": 571
+   "views": 6059,
+   "likes": 652
   },
   {
    "source": "tiktok",
@@ -90,8 +111,8 @@
      "duration": 11
     }
    ],
-   "views": 44200,
-   "likes": 2074
+   "views": 47400,
+   "likes": 2213
   },
   {
    "title": "Poate ați văzut și voi imaginile 1 cruce uriașă care se…",
@@ -111,8 +132,8 @@
      "duration": 31
     }
    ],
-   "views": 9085,
-   "likes": 780
+   "views": 9906,
+   "likes": 828
   },
   {
    "source": "tiktok",
@@ -131,8 +152,8 @@
      "duration": 31
     }
    ],
-   "views": 7163,
-   "likes": 613
+   "views": 7661,
+   "likes": 635
   },
   {
    "title": "De ce femeile poartă hijab într-o lume obsedată de aparențe…",
@@ -152,8 +173,8 @@
      "duration": 24
     }
    ],
-   "views": 16800,
-   "likes": 1116
+   "views": 25200,
+   "likes": 1275
   },
   {
    "title": "Pun pariu că nu știai asta despre Fecioara Maria în coran…",
@@ -173,8 +194,8 @@
      "duration": 22
     }
    ],
-   "views": 11100,
-   "likes": 877
+   "views": 11900,
+   "likes": 929
   },
   {
    "title": "Că musulmani în România cel mai des sunt întrebat nu te…",
@@ -194,8 +215,8 @@
      "duration": 22
     }
    ],
-   "views": 49900,
-   "likes": 2436
+   "views": 53200,
+   "likes": 2610
   },
   {
    "source": "tiktok",
@@ -214,8 +235,8 @@
      "duration": 23
     }
    ],
-   "views": 7240,
-   "likes": 690,
+   "views": 7515,
+   "likes": 705,
    "title": "E normal să fim diferiți până și oamenii din aceeași familie…"
   },
   {
@@ -235,8 +256,8 @@
      "duration": 22
     }
    ],
-   "views": 6739,
-   "likes": 606
+   "views": 6965,
+   "likes": 615
   },
   {
    "source": "tiktok",
@@ -255,8 +276,8 @@
      "duration": 36
     }
    ],
-   "views": 8308,
-   "likes": 827,
+   "views": 8582,
+   "likes": 852,
    "title": "Există 1 omenescu al orientului hafez este unul dintre cei…"
   },
   {
@@ -276,8 +297,8 @@
      "duration": 19
     }
    ],
-   "views": 18200,
-   "likes": 1302,
+   "views": 19200,
+   "likes": 1378,
    "title": "Știai că Iisus are 2 anume unici în coran pe care niciun alt…"
   },
   {
@@ -297,8 +318,8 @@
      "duration": 23
     }
    ],
-   "views": 14100,
-   "likes": 1254,
+   "views": 14700,
+   "likes": 1294,
    "title": "Musulmanii și creștinii au diferențe da și creștinii între…"
   },
   {
@@ -318,8 +339,8 @@
      "duration": 21
     }
    ],
-   "views": 161900,
-   "likes": 7768,
+   "views": 167000,
+   "likes": 7985,
    "title": "Și musulmanii cred în Iisus în coran el este numit mesia…"
   },
   {
@@ -339,8 +360,8 @@
      "duration": 17
     }
    ],
-   "views": 7503,
-   "likes": 816,
+   "views": 7665,
+   "likes": 826,
    "title": "Când auzi allahu Akbar la ce te gândești înseamnă doar atât…"
   },
   {
@@ -360,8 +381,8 @@
      "duration": 29
     }
    ],
-   "views": 15400,
-   "likes": 1469,
+   "views": 15600,
+   "likes": 1482,
    "title": "Trebuie să te închizi într-o singură religie coranul spune…"
   },
   {
@@ -381,8 +402,8 @@
      "duration": 18
     }
    ],
-   "views": 59600,
-   "likes": 2126,
+   "views": 59900,
+   "likes": 2146,
    "title": "Ciudat nu în coran Iisus face minuni vindeca orbi da viața…"
   },
   {
@@ -402,8 +423,8 @@
      "duration": 16
     }
    ],
-   "views": 15500,
-   "likes": 1372,
+   "views": 15700,
+   "likes": 1384,
    "title": "Tu îi știi ce înseamnă allahu Akbar de fapt nu doar dumnezeu…"
   },
   {
@@ -423,8 +444,8 @@
      "duration": 24
     }
    ],
-   "views": 28200,
-   "likes": 2403,
+   "views": 28300,
+   "likes": 2414,
    "title": "Poate AI crezut că Islam le spune Ori te faci musulman Ori…"
   },
   {
@@ -444,8 +465,8 @@
      "duration": 21
     }
    ],
-   "views": 56700,
-   "likes": 2726,
+   "views": 57000,
+   "likes": 2734,
    "title": "Soțul meu era 1 doar soție iar și EU sunt de acord asta mi-a…"
   },
   {
@@ -465,8 +486,8 @@
      "duration": 21
     }
    ],
-   "views": 69100,
-   "likes": 4647,
+   "views": 69300,
+   "likes": 4666,
    "title": "Te-ai întrebat vreodată ce înseamnă cuvintele care…"
   },
   {
@@ -507,8 +528,8 @@
      "duration": 84
     }
    ],
-   "views": 28400,
-   "likes": 1779,
+   "views": 28500,
+   "likes": 1780,
    "title": "În Iran te poți căsători la 1 vârstă foarte fragedă de unde…"
   },
   {
@@ -549,7 +570,7 @@
      "duration": 77
     }
    ],
-   "views": 6998,
+   "views": 7024,
    "likes": 792,
    "title": "În ultimele sale clipă profetul Muhammad avea lacrimi în…"
   },
@@ -571,7 +592,7 @@
     }
    ],
    "views": 14100,
-   "likes": 1158,
+   "likes": 1159,
    "title": "Au existat oamenii înainte de Adam contrazice coranul teoria…"
   },
   {
@@ -591,7 +612,7 @@
      "duration": 50
     }
    ],
-   "views": 7367,
+   "views": 7388,
    "likes": 882,
    "title": "Locul în care bogăția nu are valoare chiar Bella e orașul în…"
   },
@@ -613,7 +634,7 @@
     }
    ],
    "views": 33200,
-   "likes": 1984,
+   "likes": 1985,
    "title": "Știați că în aceste zile are loc cea mai mare adunare anuală…"
   },
   {
@@ -633,7 +654,7 @@
      "duration": 21
     }
    ],
-   "views": 8879,
+   "views": 8894,
    "likes": 836,
    "title": "Mulți dintre noi se întreabă mai are credință în loc în…"
   },
@@ -654,7 +675,7 @@
      "duration": 63
     }
    ],
-   "views": 63500,
+   "views": 63600,
    "likes": 2568,
    "title": "Că musulmani sunt foarte trist să văd că ceea ce este…"
   },
@@ -696,8 +717,8 @@
      "duration": 28
     }
    ],
-   "views": 9701,
-   "likes": 1367,
+   "views": 9718,
+   "likes": 1368,
    "title": "Sunt Iranian și musulman și locuiesc în România mă numesc…"
   },
   {
@@ -717,8 +738,8 @@
      "duration": 75
     }
    ],
-   "views": 37400,
-   "likes": 3302,
+   "views": 37500,
+   "likes": 3303,
    "title": "In Iran acum 1.400 de ani la kerbala imam hussain nepotul…"
   },
   {
@@ -739,7 +760,7 @@
     }
    ],
    "views": 13800,
-   "likes": 1418,
+   "likes": 1419,
    "title": "Copiilor lui le era sete Dar dușmanii nu l-au dat niciun…"
   },
   {
@@ -781,7 +802,7 @@
     }
    ],
    "views": 45400,
-   "likes": 5524
+   "likes": 5525
   },
   {
    "source": "tiktok",
@@ -800,7 +821,7 @@
      "duration": 599
     }
    ],
-   "views": 2698,
+   "views": 2710,
    "likes": 172
   },
   {
@@ -820,7 +841,7 @@
      "duration": 601
     }
    ],
-   "views": 3421,
+   "views": 3439,
    "likes": 231
   },
   {
@@ -840,7 +861,7 @@
      "duration": 480
     }
    ],
-   "views": 3226,
+   "views": 3235,
    "likes": 155
   },
   {
@@ -860,7 +881,7 @@
      "duration": 393
     }
    ],
-   "views": 2307,
+   "views": 2320,
    "likes": 123
   },
   {
@@ -880,7 +901,7 @@
      "duration": 429
     }
    ],
-   "views": 1592,
+   "views": 1603,
    "likes": 55
   },
   {
@@ -900,7 +921,7 @@
      "duration": 415
     }
    ],
-   "views": 1522,
+   "views": 1530,
    "likes": 74
   },
   {
@@ -920,8 +941,8 @@
      "duration": 287
     }
    ],
-   "views": 1441,
-   "likes": 77
+   "views": 1449,
+   "likes": 78
   },
   {
    "source": "tiktok",
@@ -940,7 +961,7 @@
      "duration": 481
     }
    ],
-   "views": 975,
+   "views": 980,
    "likes": 36
   },
   {
@@ -960,7 +981,7 @@
      "duration": 420
     }
    ],
-   "views": 774,
+   "views": 777,
    "likes": 24
   },
   {
@@ -980,7 +1001,7 @@
      "duration": 307
     }
    ],
-   "views": 2367,
+   "views": 2370,
    "likes": 26
   },
   {
@@ -1000,7 +1021,7 @@
      "duration": 258
     }
    ],
-   "views": 2199,
+   "views": 2202,
    "likes": 19
   },
   {
@@ -1020,7 +1041,7 @@
      "duration": 261
     }
    ],
-   "views": 1770,
+   "views": 1773,
    "likes": 18
   },
   {
@@ -1040,7 +1061,7 @@
      "duration": 269
     }
    ],
-   "views": 1010,
+   "views": 1012,
    "likes": 16
   },
   {
@@ -1060,7 +1081,7 @@
      "duration": 317
     }
    ],
-   "views": 985,
+   "views": 987,
    "likes": 17
   },
   {
@@ -1080,7 +1101,7 @@
      "duration": 69
     }
    ],
-   "views": 597,
+   "views": 600,
    "likes": 22
   },
   {
@@ -1100,7 +1121,7 @@
      "duration": 332
     }
    ],
-   "views": 548,
+   "views": 551,
    "likes": 19
   },
   {
@@ -1120,7 +1141,7 @@
      "duration": 317
     }
    ],
-   "views": 516,
+   "views": 518,
    "likes": 75
   },
   {
@@ -1140,7 +1161,7 @@
      "duration": 265
     }
    ],
-   "views": 504,
+   "views": 506,
    "likes": 12
   },
   {
@@ -1160,7 +1181,7 @@
      "duration": 217
     }
    ],
-   "views": 685,
+   "views": 686,
    "likes": 13
   },
   {
@@ -1180,7 +1201,7 @@
      "duration": 80
     }
    ],
-   "views": 1460,
+   "views": 1463,
    "likes": 84
   },
   {
@@ -1200,7 +1221,7 @@
      "duration": 70
     }
    ],
-   "views": 1678,
+   "views": 1680,
    "likes": 134
   },
   {
@@ -1320,8 +1341,8 @@
      "duration": 485
     }
    ],
-   "views": 8117,
-   "likes": 567
+   "views": 8120,
+   "likes": 568
   },
   {
    "source": "tiktok",
@@ -1341,7 +1362,7 @@
     }
    ],
    "views": 807,
-   "likes": 7
+   "likes": 8
   },
   {
    "source": "tiktok",
@@ -1440,8 +1461,8 @@
      "duration": 274
     }
    ],
-   "views": 1109,
-   "likes": 22
+   "views": 1110,
+   "likes": 23
   },
   {
    "source": "tiktok",
@@ -1480,8 +1501,8 @@
      "duration": 181
     }
    ],
-   "views": 150,
-   "likes": 4
+   "views": 151,
+   "likes": 5
   },
   {
    "source": "tiktok",
@@ -1541,7 +1562,7 @@
     }
    ],
    "views": 484,
-   "likes": 14
+   "likes": 15
   },
   {
    "source": "tiktok",
@@ -1560,7 +1581,7 @@
      "duration": 305
     }
    ],
-   "views": 481,
+   "views": 482,
    "likes": 13
   },
   {
@@ -1700,7 +1721,7 @@
      "duration": 143
     }
    ],
-   "views": 1266,
+   "views": 1268,
    "likes": 41
   },
   {
@@ -1720,7 +1741,7 @@
      "duration": 170
     }
    ],
-   "views": 161,
+   "views": 164,
    "likes": 8
   },
   {
@@ -1740,7 +1761,7 @@
      "duration": 92
     }
    ],
-   "views": 373,
+   "views": 379,
    "likes": 22
   }
  ]
