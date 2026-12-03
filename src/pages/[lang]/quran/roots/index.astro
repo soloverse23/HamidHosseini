@@ -54,29 +54,31 @@ const haystack = (e: (typeof ROOTS)[number]) =>
   }}
 >
   <div class="wrap gl">
-    <Chapter locale={locale} title={s.quran.roots} lede={s.quran.rootsLede}>
-      <p class="meta"><span>{n(ROOTS.length)} ماده</span><span>{n(noteCount)} توضیح</span></p>
-    </Chapter>
+    <Chapter locale={locale} title={s.quran.roots} lede={s.quran.rootsLede} />
 
-    <div class="tools" role="search" data-tools hidden>
-      <label class="tools__find">
-        <Icon name="search" />
-        <span class="visually-hidden">جستجو در واژه‌نامه</span>
-        <input type="search" placeholder="ماده، واژه یا معنا؛ مثلاً رحم، الرحمن، مهربانی" autocomplete="off" data-find />
-      </label>
-      <div class="chips" role="group" aria-label="ترتیب">
-        <button type="button" class="chip" data-sort="alpha" aria-pressed="true">الفبایی</button>
-        <button type="button" class="chip" data-sort="notes" aria-pressed="false">بیشترین توضیح</button>
-        <button type="button" class="chip" data-sort="quran" aria-pressed="false">پرکاربرد در قرآن</button>
+    <label class="find" role="search" data-tools hidden>
+      <Icon name="search" />
+      <span class="visually-hidden">جستجو در واژه‌نامه</span>
+      <input type="search" placeholder="ماده، واژه یا معنا؛ مثلاً رحم، الرحمن، مهربانی" autocomplete="off" data-find />
+    </label>
+
+    <header class="head">
+      <h2>ماده‌ها</h2>
+      <p class="head__count num" aria-live="polite" data-count data-default={`${n(ROOTS.length)} ماده · ${n(noteCount)} توضیح`}>
+        {n(ROOTS.length)} ماده · {n(noteCount)} توضیح
+      </p>
+      <div class="sorts" role="group" aria-label="ترتیب" data-sorts hidden>
+        <button type="button" data-sort="alpha" aria-pressed="true">الفبایی</button>
+        <button type="button" data-sort="notes" aria-pressed="false">بیشترین توضیح</button>
+        <button type="button" data-sort="quran" aria-pressed="false">پرکاربرد در قرآن</button>
       </div>
-      <p class="meta tools__count" aria-live="polite" data-count></p>
-    </div>
+    </header>
 
     <nav class="letters" aria-label="حروف" data-letters>
       {[...groups.keys()].map((l) => <a href={`#l-${l}`} lang="ar" data-letter={l}>{l}</a>)}
     </nav>
 
-    <div data-groups>
+    <div class="entries" data-groups>
       {
         [...groups].map(([letter, entries]) => (
           <section class="group" id={`l-${letter}`} data-group={letter} aria-labelledby={`h-${letter}`}>
@@ -92,11 +94,10 @@ const haystack = (e: (typeof ROOTS)[number]) =>
                 >
                   <a href={rootHref(e.slug)}>
                     <span class="list__root" lang="ar">{letters(e.root)}</span>
-                    <span class="list__gloss list__gloss--ar" lang="ar">{distinctWords(e.items.flatMap((x) => x.w)).slice(0, 3).join('، ')}</span>
-                    <span class="list__meta meta">
-                      <span>{n(explanations(e).length)} توضیح</span>
-                      {e.count > 0 && <span>{n(e.count)} بار در قرآن</span>}
-                    </span>
+                    <span class="list__gloss" lang="ar">{distinctWords(e.items.flatMap((x) => x.w)).slice(0, 2).join('، ')}</span>
+                    <span class="list__lead" aria-hidden="true" />
+                    <span class="list__n list__n--quran num" title="بار در قرآن">{e.count > 0 ? `${n(e.count)} بار` : '—'}</span>
+                    <span class="list__n list__n--notes num" title="توضیح">{n(explanations(e).length)} توضیح</span>
                   </a>
                 </li>
               ))}
@@ -105,7 +106,7 @@ const haystack = (e: (typeof ROOTS)[number]) =>
         ))
       }
     </div>
-    <ol class="list list--flat" data-flat hidden></ol>
+    <ol class="list list--flat entries" data-flat hidden></ol>
     <p class="empty" data-empty hidden>واژه‌ای با این جستجو پیدا نشد. ماده را با سه حرف اصلی (مثلاً «قول») یا معنای فارسی آن امتحان کنید.</p>
 
     <p class="source meta">
@@ -120,8 +121,9 @@ const haystack = (e: (typeof ROOTS)[number]) =>
   import { searchFold } from '../../../../lib/arabic';
 
   const tools = document.querySelector<HTMLElement>('[data-tools]')!;
+  const sorts = document.querySelector<HTMLElement>('[data-sorts]')!;
   const find = tools.querySelector<HTMLInputElement>('[data-find]')!;
-  const count = tools.querySelector<HTMLElement>('[data-count]')!;
+  const count = document.querySelector<HTMLElement>('[data-count]')!;
   const groupsEl = document.querySelector<HTMLElement>('[data-groups]')!;
   const flat = document.querySelector<HTMLOListElement>('[data-flat]')!;
   const empty = document.querySelector<HTMLElement>('[data-empty]')!;
@@ -131,6 +133,7 @@ const haystack = (e: (typeof ROOTS)[number]) =>
   const fa = new Intl.NumberFormat('fa');
   let sort = 'alpha';
   tools.hidden = false;
+  sorts.hidden = false;
 
   function apply() {
     const q = searchFold(find.value);
@@ -156,17 +159,20 @@ const haystack = (e: (typeof ROOTS)[number]) =>
     lettersNav.hidden = sort !== 'alpha';
     flat.hidden = sort === 'alpha';
     empty.hidden = shown > 0;
-    count.textContent = q ? `${fa.format(shown)} از ${fa.format(items.length)} ماده` : '';
+    count.textContent = q ? `${fa.format(shown)} از ${fa.format(items.length)} ماده` : count.dataset.default!;
+    // The number at the end of each row follows the order: explanations when
+    // sorted by them, otherwise how often the root occurs in the Quran.
+    document.documentElement.dataset.glSort = sort;
     const url = new URL(location.href);
     if (q) url.searchParams.set('q', find.value.trim());
     else url.searchParams.delete('q');
     history.replaceState(null, '', url);
   }
 
-  for (const b of tools.querySelectorAll<HTMLButtonElement>('[data-sort]')) {
+  for (const b of sorts.querySelectorAll<HTMLButtonElement>('[data-sort]')) {
     b.addEventListener('click', () => {
       sort = b.dataset.sort!;
-      for (const x of tools.querySelectorAll('[data-sort]')) x.setAttribute('aria-pressed', String(x === b));
+      for (const x of sorts.querySelectorAll('[data-sort]')) x.setAttribute('aria-pressed', String(x === b));
       apply();
     });
   }
@@ -183,55 +189,115 @@ const haystack = (e: (typeof ROOTS)[number]) =>
     padding-block-end: var(--space-7);
   }
 
-  /* ---------- Filter ---------- */
-  .tools {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: var(--space-3) var(--space-5);
-    margin-block: var(--space-6) var(--space-4);
-  }
-  .tools__find {
+  /* ---------- Search: full width, as on the Quran page ---------- */
+  .find {
     position: relative;
-    flex: 1 1 18rem;
-    max-width: 28rem;
+    display: block;
+    margin-block: 0 var(--space-8);
   }
-  .tools__find :global(svg) {
+  .find[hidden] {
+    display: none;
+  }
+  .find :global(svg) {
     position: absolute;
-    inset-inline-start: 0.8rem;
+    inset-inline-start: var(--space-4);
     top: 50%;
-    width: 1.05rem;
-    height: 1.05rem;
+    width: 1.1rem;
+    height: 1.1rem;
     transform: translateY(-50%);
     color: var(--ink-3);
     pointer-events: none;
   }
-  .tools__find input {
+  .find input {
     width: 100%;
-    padding: 0.6em 0.9em;
-    padding-inline-start: 2.4rem;
+    padding: 0.8em 1em;
+    padding-inline-start: 2.9rem;
     border: 1px solid var(--rule-strong);
     border-radius: 999px;
     background: var(--paper);
     color: var(--ink);
-    font-size: var(--step--1);
+    font-size: var(--step-0);
+    transition:
+      border-color 0.15s,
+      box-shadow 0.15s;
   }
-  .tools__find input:focus {
+  .find input::placeholder {
+    color: var(--ink-3);
+  }
+  .find input:focus {
     outline: none;
     border-color: var(--accent);
     box-shadow: 0 0 0 3px var(--accent-wash);
   }
-  .tools .chip {
-    background: none;
-    cursor: pointer;
+
+  /* ---------- Head: title, count, and the orders as quiet tabs ---------- */
+  .head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: var(--space-2) var(--space-4);
+    border-block-end: 1px solid var(--ink);
   }
-  .tools .chip[aria-pressed='true'] {
-    background: var(--ink);
-    border-color: var(--ink);
-    color: var(--paper);
+  .head h2 {
+    margin: 0;
+    padding-block-end: var(--space-3);
+    font-size: var(--step-2);
   }
-  .tools__count {
+  .head__count {
+    margin: 0;
+    font-size: var(--step--1);
+    color: var(--ink-3);
+  }
+  .sorts {
+    display: flex;
+    gap: var(--space-5);
     margin-inline-start: auto;
+    align-self: end;
+  }
+  .sorts[hidden] {
+    display: none;
+  }
+  .sorts button {
+    padding: 0 0 var(--space-3);
+    margin-block-end: -1px;
+    border: 0;
+    border-block-end: 2px solid transparent;
+    background: none;
+    font: inherit;
+    font-size: var(--step--1);
+    color: var(--ink-3);
+    cursor: pointer;
+    transition:
+      color 0.15s,
+      border-color 0.15s;
+  }
+  .sorts button:hover {
+    color: var(--ink);
+  }
+  .sorts button[aria-pressed='true'] {
+    color: var(--accent);
+    font-weight: 600;
+    border-color: var(--accent);
+  }
+  @media (max-width: 40rem) {
+    nav.letters {
+      flex-wrap: nowrap;
+      overflow-x: auto;
+      scrollbar-width: none;
+      margin-inline: calc(-1 * var(--gutter));
+      padding-inline: var(--gutter);
+    }
+    .letters::-webkit-scrollbar {
+      display: none;
+    }
+    nav.letters a {
+      flex: none;
+    }
+    .sorts {
+      width: 100%;
+      gap: var(--space-4);
+      margin-inline-start: 0;
+    }
   }
 
   /* ---------- Letter index: stays in reach while scrolling (wide screens;
@@ -240,21 +306,31 @@ const haystack = (e: (typeof ROOTS)[number]) =>
     z-index: 2;
     display: flex;
     flex-wrap: wrap;
+    justify-content: space-between;
     gap: 0 var(--space-1);
     padding-block: var(--space-2);
-    background: var(--paper);
+    background: color-mix(in srgb, var(--paper) 92%, transparent);
+    -webkit-backdrop-filter: blur(8px);
+    backdrop-filter: blur(8px);
     border-block-end: 1px solid var(--rule);
     font-family: var(--font-quran);
     font-size: 1.3rem;
   }
+  .letters[hidden] {
+    display: none;
+  }
   .letters a {
-    min-width: 2rem;
+    min-width: 1.9rem;
     text-align: center;
-    color: var(--accent);
+    color: var(--ink-2);
     text-decoration: none;
-    border-radius: var(--radius);
+    border-radius: 4px;
+    transition:
+      color 0.15s,
+      background 0.15s;
   }
   .letters a:hover {
+    color: var(--accent);
     background: var(--accent-wash);
   }
   .letters a[aria-disabled] {
@@ -262,75 +338,99 @@ const haystack = (e: (typeof ROOTS)[number]) =>
     pointer-events: none;
   }
 
-  /* ---------- Entries: rows in columns, hairlines between ---------- */
+  /* ---------- Entries: contents rows, one letter per group ---------- */
   .group {
     display: grid;
-    grid-template-columns: 3rem minmax(0, 1fr);
+    grid-template-columns: 3.5rem minmax(0, 1fr);
     gap: var(--space-4);
-    padding-block: var(--space-5);
+    padding-block: var(--space-6) var(--space-5);
     border-block-end: 1px solid var(--rule);
-    scroll-margin-top: 4rem;
+    scroll-margin-top: calc(var(--header-h, 0px) + 4rem);
+  }
+  .group[hidden] {
+    display: none;
   }
   .group h2 {
+    margin: 0;
     font-family: var(--font-quran);
-    font-size: 2.2rem;
-    line-height: 1.2;
+    font-size: 2.6rem;
+    font-weight: 400;
+    line-height: 1;
     color: var(--accent);
   }
   .list {
     list-style: none;
     padding: 0;
     margin: 0;
-    display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(min(100%, 16rem), 1fr));
-    gap: 0 var(--space-6);
+    columns: 3 17rem;
+    column-gap: var(--space-7);
+    column-rule: 1px solid var(--rule);
   }
   .list--flat {
-    margin-block-start: var(--space-4);
+    margin-block-start: var(--space-3);
   }
   .list li {
-    border-block-end: 1px solid var(--rule);
+    break-inside: avoid;
   }
   .list li[hidden] {
     display: none;
   }
   .list a {
-    display: grid;
-    grid-template-columns: auto minmax(0, 1fr);
-    grid-template-areas: 'root gloss' 'root meta';
-    gap: 0 var(--space-3);
-    align-items: center;
-    padding-block: var(--space-3);
+    display: flex;
+    align-items: baseline;
+    gap: var(--space-3);
+    padding: var(--space-2) var(--space-2);
+    margin-inline: calc(-1 * var(--space-2));
+    border-radius: 4px;
     color: var(--ink);
     text-decoration: none;
+    transition: background 0.15s;
+  }
+  .list a:hover,
+  .list a:focus-visible {
+    background: var(--paper-2);
   }
   .list__root {
-    grid-area: root;
-    min-width: 4.2rem;
+    flex: none;
     font-family: var(--font-quran);
-    font-size: 1.55rem;
-    line-height: 1.5;
+    font-size: 1.5rem;
+    line-height: 1.6;
     word-spacing: -0.05em;
   }
   .list__gloss {
-    grid-area: gloss;
+    min-width: 0;
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
-    color: var(--ink-2);
-    font-size: var(--step--1);
-  }
-  .list__gloss--ar {
     font-family: var(--font-quran);
-    font-size: 1.05rem;
+    font-size: 1rem;
+    color: var(--ink-3);
   }
-  .list__meta {
-    grid-area: meta;
-    font-size: 0.78rem;
+  .list__lead {
+    flex: 1;
+    min-width: var(--space-4);
+    align-self: center;
+    border-block-end: 1px dotted var(--rule-strong);
+    translate: 0 0.2em;
+  }
+  .list__n {
+    flex: none;
+    font-size: 0.8rem;
+    color: var(--ink-3);
+  }
+  .list__n--notes,
+  :global(:root[data-gl-sort='notes']) .list__n--quran {
+    display: none;
+  }
+  :global(:root[data-gl-sort='notes']) .list__n--notes {
+    display: inline;
   }
   .list a:hover .list__root,
   .list a:focus-visible .list__root {
     color: var(--accent);
+  }
+  .list a:hover .list__lead {
+    border-color: var(--accent);
   }
 
   .empty {
@@ -357,7 +457,7 @@ const haystack = (e: (typeof ROOTS)[number]) =>
       gap: var(--space-2);
     }
     .group h2 {
-      font-size: 1.8rem;
+      font-size: 2rem;
     }
   }
 </style>

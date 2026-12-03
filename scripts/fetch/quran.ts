@@ -17,6 +17,7 @@
 import { readFile, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { dice, skeleton, type TabyinBlock, type TranslatedAyah, type Translation } from '../quran/from-telegram';
+import { appendChanges, diffTranslation, type QuranChangeLog } from '../quran/changes';
 import { fetchText, ROOT } from './lib/store';
 
 // The database's address is kept out of the repository: QURAN_API_URL comes
@@ -201,6 +202,15 @@ export async function run() {
     surahs,
   };
   await writeFile(join(ROOT, 'src/data/quran/fa.json'), JSON.stringify(out, null, 1) + '\n');
+
+  // Revised translations and new or rewritten تبیین go on the home timeline.
+  const events = diffTranslation(previous?.surahs, surahs, out.updatedAt);
+  if (events.length) {
+    const log = await read<QuranChangeLog>('src/data/quran/changes.json');
+    await writeFile(join(ROOT, 'src/data/quran/changes.json'), JSON.stringify(appendChanges(log, events), null, 1) + '\n');
+    for (const e of events)
+      console.log(`quran: ${e.kind === 'tabyin' ? `تبیین ${e.isNew ? 'added' : 'revised'}` : 'translation revised'}: ${e.verses.map((v) => `${v.s}:${v.a}`).join(', ')}`);
+  }
 
   const unlinked = Object.entries(surahs).flatMap(([s, a]) => Object.entries(a).filter(([, v]) => !v.post).map(([n]) => `${s}:${n}`));
   const withTabyin = Object.values(surahs).reduce((n, a) => n + Object.values(a).filter((v) => v.tabyin).length, 0);

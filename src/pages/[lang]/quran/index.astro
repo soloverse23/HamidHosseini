@@ -1,14 +1,13 @@
 ---
 import Chapter from '../../../components/Chapter.astro';
 import Icon from '../../../components/Icon.astro';
-import QuranMap from '../../../components/QuranMap.astro';
 import SearchField from '../../../components/SearchField.astro';
 import { type Locale } from '../../../i18n/locales';
 import { t } from '../../../i18n/strings';
 import Base from '../../../layouts/Base.astro';
-import { quranNow, surahs, surahsStarted, totalTranslated, translatedCount } from '../../../lib/data';
+import { surahs, tabyins, totalTranslated, translatedCount } from '../../../lib/data';
 import { num, percent } from '../../../lib/format';
-import { explanations, ROOTS } from '../../../lib/glossary';
+import { ROOTS } from '../../../lib/glossary';
 import { verseHref } from '../../../lib/quran-refs';
 import { quranOg } from '../../../lib/og';
 import { href, localePaths } from '../../../lib/paths';
@@ -17,181 +16,154 @@ export const getStaticPaths = localePaths;
 const locale = Astro.params.lang as Locale;
 const s = t(locale);
 const n = (x: number) => num(locale, x);
-// Surahs with translated verses first; the rest, mostly untranslated, folded away.
+const pad = (x: number) => n(x).padStart(2, locale === 'fa' || locale === 'ur' ? '۰' : locale === 'ar' ? '٠' : '0');
+
+// The page reads like the contents of a book: one name per surah, a leader,
+// and on the far side how many verses it has. While a surah is under way its
+// leader becomes a thin line filled as far as the translation has reached.
+// Surahs not yet begun are folded away.
 const started = surahs.filter((m) => translatedCount(m.n) > 0);
 const rest = surahs.filter((m) => translatedCount(m.n) === 0);
-const pct = (totalTranslated / 6236) * 100;
-const noteCount = ROOTS.reduce((a, e) => a + explanations(e).length, 0);
-const localName = (m: (typeof surahs)[number]) =>
-  locale === 'fa' || locale === 'ur' ? m.fa : locale === 'ar' ? null : locale === 'ro' ? m.translit : `${m.translit} · ${m.en}`;
+// One name only: the Arabic, set in the Quran face, where readers read Arabic
+// script; the transliteration elsewhere.
+const arabicScript = locale === 'fa' || locale === 'ar' || locale === 'ur';
+const name = (m: (typeof surahs)[number]) => (arabicScript ? m.ar : m.translit);
+const refName = (sn: number) => {
+  const m = surahs[sn - 1];
+  return locale === 'fa' || locale === 'ur' ? m.fa : locale === 'ar' ? m.ar : m.translit;
+};
+const ref = (r: { surah: number; ayah: number }) => `${refName(r.surah)} ${n(r.ayah)}`;
+
+// One entry per essay: the same تبیین is sometimes attached to several verses.
+const essays: { title?: string; minutes: number; refs: { surah: number; ayah: number }[] }[] = [];
+for (const x of tabyins) {
+  const same = x.title ? essays.find((e) => e.title === x.title) : undefined;
+  if (same) same.refs.push(x);
+  else essays.push({ title: x.title, minutes: x.minutes, refs: [x] });
+}
+
+
+const index = [
+  { count: started.length, label: s.quran.surahs, sub: s.quran.indexSub.surahs, to: '#surahs' },
+  ...(essays.length ? [{ count: essays.length, label: s.quran.tabyinList, sub: s.quran.indexSub.tabyin, to: '#tabyin' }] : []),
+  ...(locale === 'fa' ? [{ count: ROOTS.length, label: s.quran.roots, sub: s.quran.indexSub.roots, to: href('fa', 'quran/roots') }] : []),
+];
 ---
 
 <Base locale={locale} path="quran" noindex={locale !== 'fa'} alternates={false} crumbs={[{ name: s.sections.quran.title, path: 'quran' }]} title={s.sections.quran.title} description={s.sections.quran.lede} image={quranOg('index')} imageAlt={s.sections.quran.title}>
   <div class="wrap">
-    <Chapter locale={locale} no={3} title={s.sections.quran.title} lede={s.sections.quran.lede}>
-      <span class="meta">
-        <span>{s.quran.translated(n(totalTranslated), n(6236))}</span>
-        <span>{n(surahsStarted)} {s.quran.surahs}</span>
-      </span>
-    </Chapter>
+    <Chapter locale={locale} no={3} title={s.sections.quran.title} lede={s.sections.quran.lede} />
 
     {locale !== 'fa' && <p class="note-lang">{s.quran.onlyPersian}</p>}
 
+    <nav class="index" aria-label={s.sections.quran.title}>
+      {
+        index.map((x) => (
+          <a href={x.to} class="door">
+            <span class="door__count num">{n(x.count)}</span>
+            <span class="door__text">
+              <span class="door__label">{x.label}</span>
+              <span class="door__sub">{x.sub}</span>
+            </span>
+            <Icon name="arrow" class="door__arrow" />
+          </a>
+        ))
+      }
+    </nav>
+
     <SearchField locale={locale} type="quran" class="page-search" />
 
-    {
-      locale === 'fa' && (
-        <aside class="roots-card">
-          <p class="roots-card__lede">
-            {s.quran.rootsLede}
-            <span class="meta"> · {n(ROOTS.length)} ماده · {n(noteCount)} توضیح</span>
-          </p>
-          <a class="roots-card__btn" href={href('fa', 'quran/roots')}>
-            {s.quran.roots} <Icon name="arrow" />
-          </a>
-        </aside>
-      )
-    }
 
-    <section class="overview" aria-label={s.quran.progress}>
-      <div class="total" role="progressbar" aria-valuemin="0" aria-valuemax="6236" aria-valuenow={totalTranslated} aria-label={s.quran.progress}>
-        <span class="total__bar" style={`--p:${pct}%`} />
-        <span class="total__label">{s.quran.translated(n(totalTranslated), n(6236))} · {percent(locale, totalTranslated / 6236)}</span>
-      </div>
-      <QuranMap locale={locale} />
-      {
-        quranNow && (
-          <p class="meta">
-            <span>{s.quran.now}</span>
-            <a href={verseHref(quranNow)}>
-              {localName(surahs[quranNow.surah - 1]) ?? surahs[quranNow.surah - 1].ar} {n(quranNow.surah)}:{n(quranNow.ayah)}
-            </a>
-          </p>
-        )
-      }
-    </section>
-
-    <h2 class="list-head">{s.quran.started}</h2>
-    <ol class="surahs">
-      {
-        started.map((m) => {
-          const done = translatedCount(m.n);
-          return (
-            <li class:list={{ started: done > 0 }}>
-              <a href={href(locale, `quran/${m.n}`)}>
-                <span class="surahs__n num">{n(m.n)}</span>
-                <span class="surahs__ar" lang="ar">{m.ar}</span>
-                {localName(m) && <span class="surahs__name">{localName(m)}</span>}
-                <span class="surahs__meta meta">
-                  <span>{s.quran.verses(n(m.ayahs))}</span>
-                  <span>{m.place === 'mecca' ? s.quran.mecca : s.quran.medina}</span>
-                </span>
-                <span class="surahs__bar" style={`--p:${(done / m.ayahs) * 100}%`} aria-label={s.quran.translated(n(done), n(m.ayahs))} />
-              </a>
-            </li>
-          );
-        })
-      }
-    </ol>
-
-    <details class="rest">
-      <summary>{s.quran.others(n(rest.length))}</summary>
-      <ol class="surahs">
+    <section id="surahs" class="part" aria-labelledby="q-surahs">
+      <header class="part__head">
+        <span class="part__no num" aria-hidden="true">{pad(1)}</span>
+        <h2 id="q-surahs">{s.quran.started}</h2>
+        <div class="total" role="progressbar" aria-valuemin="0" aria-valuemax="6236" aria-valuenow={totalTranslated} aria-label={s.quran.progress}>
+          <span class="total__text num">
+            {s.quran.translated(n(totalTranslated), n(6236))}
+            <b>{percent(locale, totalTranslated / 6236)}</b>
+          </span>
+          <span class="total__bar" style={`--p:${((totalTranslated / 6236) * 100).toFixed(2)}%`} />
+        </div>
+      </header>
+      <ol class="toc">
         {
-          rest.map((m) => {
-          const done = translatedCount(m.n);
-          return (
-            <li class:list={{ started: done > 0 }}>
-              <a href={href(locale, `quran/${m.n}`)}>
-                <span class="surahs__n num">{n(m.n)}</span>
-                <span class="surahs__ar" lang="ar">{m.ar}</span>
-                {localName(m) && <span class="surahs__name">{localName(m)}</span>}
-                <span class="surahs__meta meta">
-                  <span>{s.quran.verses(n(m.ayahs))}</span>
-                  <span>{m.place === 'mecca' ? s.quran.mecca : s.quran.medina}</span>
-                </span>
-                <span class="surahs__bar" style={`--p:${(done / m.ayahs) * 100}%`} aria-label={s.quran.translated(n(done), n(m.ayahs))} />
-              </a>
-            </li>
-          );
+          started.map((m) => {
+            const done = translatedCount(m.n);
+            const full = done >= m.ayahs;
+            return (
+              <li>
+                <a href={href(locale, `quran/${m.n}`)} class:list={['toc__row', { 'is-partial': !full }]}>
+                  <span class="toc__n num">{n(m.n)}</span>
+                  <span class:list={['toc__name', { 'toc__name--ar': arabicScript }]} lang={arabicScript ? 'ar' : undefined} translate="no">
+                    {name(m)}
+                  </span>
+                  <span class="toc__lead" aria-hidden="true" style={full ? undefined : `--p:${Math.max(4, (done / m.ayahs) * 100)}%`} />
+                  <span class="toc__meta num">{full ? s.quran.verses(n(m.ayahs)) : s.quran.partial(n(done), n(m.ayahs))}</span>
+                </a>
+              </li>
+            );
           })
         }
       </ol>
-    </details>
+
+      <details class="rest">
+        <summary>
+          <Icon name="chevron" class="rest__chev" />
+          {s.quran.others(n(rest.length))}
+        </summary>
+        <ol class="toc toc--rest">
+          {
+            rest.map((m) => (
+              <li>
+                <a href={href(locale, `quran/${m.n}`)} class="toc__row">
+                  <span class="toc__n num">{n(m.n)}</span>
+                  <span class:list={['toc__name', { 'toc__name--ar': arabicScript }]} lang={arabicScript ? 'ar' : undefined} translate="no">
+                    {name(m)}
+                  </span>
+                  <span class="toc__lead" aria-hidden="true" />
+                  <span class="toc__meta num">{s.quran.verses(n(m.ayahs))}</span>
+                </a>
+              </li>
+            ))
+          }
+        </ol>
+      </details>
+    </section>
+
+    {
+      essays.length > 0 && (
+        <section id="tabyin" class="part" aria-labelledby="q-tabyin">
+          <header class="part__head">
+            <span class="part__no num" aria-hidden="true">{pad(2)}</span>
+            <h2 id="q-tabyin">{s.quran.tabyinList}</h2>
+            <p class="part__lede">{s.quran.tabyinLede}</p>
+          </header>
+          <ol class="essays">
+            {essays.map((e, i) => (
+              <li class="essay">
+                <span class="essay__n num" aria-hidden="true">{pad(i + 1)}</span>
+                <a href={verseHref(e.refs[0])} class="essay__title" lang="fa" dir="rtl" translate="no">
+                  {e.title ?? s.quran.tabyin}
+                </a>
+                <span class="essay__meta">
+                  {e.refs.map((r) => (
+                    <a href={verseHref(r)} class="num">
+                      {ref(r)}
+                    </a>
+                  ))}
+                  <span class="essay__time">{s.quran.readTime(n(e.minutes))}</span>
+                </span>
+              </li>
+            ))}
+          </ol>
+        </section>
+      )
+    }
   </div>
 </Base>
 
 <style>
-  .total {
-    display: grid;
-    gap: var(--space-2);
-    margin-block-end: var(--space-4);
-  }
-  .total__bar {
-    display: block;
-    height: 0.6rem;
-    border-radius: 999px;
-    background: linear-gradient(to left, var(--accent) var(--p), var(--paper-3) var(--p));
-  }
-  :global([dir='ltr']) .total__bar {
-    background: linear-gradient(to right, var(--accent) var(--p), var(--paper-3) var(--p));
-  }
-  .total__label {
-    font-size: var(--step--1);
-    color: var(--ink-2);
-  }
-  .roots-card {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    justify-content: space-between;
-    gap: var(--space-2) var(--space-5);
-    padding: var(--space-3) var(--space-4);
-    margin-block-end: var(--space-6);
-    border: 1px solid var(--rule);
-    border-inline-start: 3px solid var(--accent);
-    border-radius: 0.5rem;
-    background: var(--paper-2);
-  }
-  .roots-card__lede {
-    flex: 1 1 20rem;
-    margin: 0;
-    color: var(--ink-2);
-    font-size: var(--step--1);
-  }
-  .roots-card__btn {
-    display: inline-flex;
-    align-items: center;
-    gap: var(--space-2);
-    padding: var(--space-2) var(--space-4);
-    border-radius: 999px;
-    background: var(--accent);
-    color: var(--paper);
-    font-weight: 600;
-    text-decoration: none;
-  }
-  .roots-card__btn:hover {
-    opacity: 0.88;
-  }
-  .roots-card__btn :global(svg) {
-    width: 1.1em;
-    height: 1.1em;
-  }
-  :global([dir='rtl']) .roots-card__btn :global(svg) {
-    transform: scaleX(-1);
-  }
-  .list-head {
-    font-size: var(--step-1);
-    margin-block: var(--space-6) var(--space-3);
-  }
-  .rest {
-    margin-block-start: var(--space-6);
-  }
-  .rest summary {
-    cursor: pointer;
-    color: var(--accent);
-    margin-block-end: var(--space-3);
-  }
   .note-lang {
     max-width: 40rem;
     padding: var(--space-3) var(--space-4);
@@ -200,75 +172,359 @@ const localName = (m: (typeof surahs)[number]) =>
     color: var(--ink-2);
     margin-block-end: var(--space-6);
   }
-  :global(.page-search) {
-    margin-block-end: var(--space-6);
-  }
-  .overview {
+
+  /* ---------- Index: three doors into the page ---------- */
+  .index {
     display: grid;
-    gap: var(--space-3);
-    margin-block-end: var(--space-7);
+    grid-auto-flow: column;
+    grid-auto-columns: 1fr;
+    margin-block-end: var(--space-6);
+    border-block-end: 1px solid var(--rule);
   }
-  .overview a {
+  /* Right under the chapter it sits on the chapter's own rule rather than
+     drawing a second one. */
+  :global(.chapter) + .index {
+    margin-block-start: calc(-1 * var(--space-6) - 1px);
+  }
+  .door {
+    position: relative;
+    display: grid;
+    grid-template-columns: auto 1fr auto;
+    align-items: center;
+    gap: var(--space-4);
+    padding: var(--space-5) var(--space-4);
+    border-block-start: 1px solid var(--rule);
+    color: var(--ink);
+    text-decoration: none;
+    transition: background 0.2s;
+  }
+  .door + .door {
+    border-inline-start: 1px solid var(--rule);
+  }
+  /* A hairline of accent grows across the top on hover. */
+  .door::before {
+    content: '';
+    position: absolute;
+    inset-block-start: -1px;
+    inset-inline: 0;
+    height: 2px;
+    background: var(--accent);
+    transform: scaleX(0);
+    transform-origin: var(--start, right);
+    transition: transform 0.3s ease;
+  }
+  :root[dir='ltr'] .door::before {
+    --start: left;
+  }
+  .door:hover {
+    background: var(--paper-2);
+  }
+  .door:hover::before {
+    transform: scaleX(1);
+  }
+  .door__count {
+    min-width: 2.5ch;
+    font-family: var(--font-serif);
+    font-size: var(--step-3);
+    font-weight: 300;
+    line-height: 1;
     color: var(--accent);
   }
-  .surahs {
+  .door__text {
+    display: grid;
+    gap: 0.15rem;
+  }
+  .door__label {
+    font-size: var(--step-1);
+    font-weight: 600;
+  }
+  .door__sub {
+    font-size: var(--step--1);
+    color: var(--ink-3);
+  }
+  .door :global(.door__arrow) {
+    width: 1.1rem;
+    height: 1.1rem;
+    color: var(--ink-3);
+    opacity: 0;
+    translate: 0.4rem 0;
+    transition:
+      opacity 0.2s,
+      translate 0.2s,
+      color 0.2s;
+  }
+  :global([dir='rtl']) .door :global(.door__arrow) {
+    transform: scaleX(-1);
+    translate: -0.4rem 0;
+  }
+  .door:hover :global(.door__arrow),
+  .door:focus-visible :global(.door__arrow) {
+    opacity: 1;
+    translate: 0 0;
+    color: var(--accent);
+  }
+  /* The surahs and تبیین doors lead down the page: the arrow points down. */
+  .door[href^='#'] :global(.door__arrow) {
+    rotate: 90deg;
+  }
+  :global([dir='rtl']) .door[href^='#'] :global(.door__arrow) {
+    rotate: -90deg;
+  }
+  /* Narrow screens: the doors stay side by side, the number over the name. */
+  @media (max-width: 46rem) {
+    .door {
+      grid-template-columns: 1fr;
+      gap: var(--space-2);
+      padding: var(--space-4) var(--space-3);
+      align-content: start;
+    }
+    .door__count {
+      font-size: var(--step-2);
+    }
+    .door__label {
+      font-size: var(--step--1);
+    }
+    .door__sub,
+    .door :global(.door__arrow) {
+      display: none;
+    }
+  }
+  /* The search runs the full width of the page here. */
+  :global(form.sf.page-search) {
+    max-width: none;
+    margin-block-end: var(--space-8);
+    padding-block: 0.35rem;
+  }
+
+  /* ---------- Parts ---------- */
+  .part {
+    scroll-margin-block-start: calc(var(--header-h, 0px) + var(--space-5));
+  }
+  .part + .part {
+    margin-block-start: var(--space-8);
+  }
+  .part__head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: var(--space-2) var(--space-4);
+    padding-block-end: var(--space-3);
+    margin-block-end: var(--space-2);
+    border-block-end: 1px solid var(--ink);
+  }
+  .total {
+    display: grid;
+    gap: var(--space-2);
+    min-width: min(100%, 17rem);
+    margin-inline-start: auto;
+  }
+  .total__text {
+    display: flex;
+    justify-content: space-between;
+    gap: var(--space-3);
+    font-size: var(--step--1);
+    color: var(--ink-3);
+  }
+  .total__text b {
+    font-weight: 600;
+    color: var(--accent);
+  }
+  .total__bar {
+    height: 3px;
+    border-radius: 3px;
+    background: linear-gradient(to var(--end, left), var(--accent) var(--p), var(--fill-empty) var(--p));
+  }
+  :root[dir='ltr'] .total__bar {
+    --end: right;
+  }
+  .part__no {
+    font-family: var(--font-serif);
+    font-size: var(--step-1);
+    color: var(--accent);
+  }
+  .part__head h2 {
+    margin: 0;
+    font-size: var(--step-2);
+  }
+  .part__lede {
+    margin: 0;
+    margin-inline-start: auto;
+    font-size: var(--step--1);
+    color: var(--ink-3);
+  }
+
+  /* ---------- Contents ---------- */
+  .toc {
     list-style: none;
     padding: 0;
-    display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(min(100%, 21rem), 1fr));
-    column-gap: var(--space-6);
+    margin: 0;
+    columns: 2 22rem;
+    column-gap: var(--space-8);
+    column-rule: 1px solid var(--rule);
   }
-  .surahs li {
-    border-block-start: 1px solid var(--rule);
+  .toc li {
+    break-inside: avoid;
   }
-  .surahs a {
-    display: grid;
-    grid-template-columns: 2.25rem 1fr auto;
-    grid-template-areas:
-      'n name ar'
-      'n meta meta'
-      'n bar bar';
-    gap: 0.15rem var(--space-3);
+  .toc__row {
+    display: flex;
     align-items: baseline;
-    padding-block: var(--space-3);
+    gap: var(--space-3);
+    padding: var(--space-3) var(--space-2);
+    margin-inline: calc(-1 * var(--space-2));
+    border-radius: 4px;
+    color: var(--ink);
     text-decoration: none;
+    transition: background 0.15s;
   }
-  .surahs__n {
-    grid-area: n;
-    color: var(--ink-3);
+  .toc__row:hover {
+    background: var(--paper-2);
+  }
+  .toc__n {
+    flex: none;
+    min-width: 2.5ch;
+    font-family: var(--font-serif);
     font-size: var(--step--1);
-  }
-  .started .surahs__n {
     color: var(--accent);
   }
-  .surahs__ar {
-    grid-area: ar;
-    font-family: var(--font-quran);
-    font-size: 1.35rem;
-    line-height: 1.4;
-    direction: rtl;
-  }
-  .surahs__name {
-    grid-area: name;
+  .toc__name {
     font-weight: 500;
   }
-  .surahs a:hover .surahs__name {
+  .toc__name--ar {
+    font-family: var(--font-quran);
+    font-weight: 400;
+    font-size: 1.45rem;
+    line-height: 1.5;
+  }
+  /* Dotted for a finished surah; a thin, partly filled line for one in progress. */
+  .toc__lead {
+    flex: 1;
+    min-width: var(--space-5);
+    align-self: center;
+    height: 0;
+    border-block-end: 1px dotted var(--rule-strong);
+  }
+  .is-partial .toc__lead {
+    height: 2px;
+    border: 0;
+    border-radius: 2px;
+    background: linear-gradient(to var(--end, left), var(--accent) var(--p), var(--fill-empty) var(--p));
+  }
+  :root[dir='ltr'] .is-partial .toc__lead {
+    --end: right;
+  }
+  .toc__meta {
+    flex: none;
+    font-size: var(--step--1);
+    color: var(--ink-3);
+  }
+  .is-partial .toc__meta {
     color: var(--accent);
   }
-  :root[lang='ar'] .surahs__ar {
-    grid-area: name;
-    justify-self: start;
+  .toc__row:hover .toc__name {
+    color: var(--accent);
   }
-  .surahs__meta {
+  .toc__row:hover .toc__lead {
+    border-color: var(--accent);
+  }
+
+  .rest {
+    margin-block-start: var(--space-5);
+  }
+  .rest summary {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-2);
+    cursor: pointer;
+    list-style: none;
+    font-size: var(--step--1);
+    color: var(--accent);
+  }
+  .rest summary::-webkit-details-marker {
+    display: none;
+  }
+  .rest summary :global(.rest__chev) {
+    width: 0.85rem;
+    height: 0.85rem;
+    rotate: 90deg;
+    transition: rotate 0.2s;
+  }
+  .rest[open] summary :global(.rest__chev) {
+    rotate: -90deg;
+  }
+  .toc--rest {
+    margin-block-start: var(--space-4);
+    padding-block-start: var(--space-2);
+    border-block-start: 1px solid var(--rule);
+  }
+  .toc--rest .toc__n,
+  .toc--rest .toc__name {
+    color: var(--ink-3);
+  }
+
+  /* ---------- تبیین ---------- */
+  .essays {
+    list-style: none;
+    padding: 0;
+    margin: 0;
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, 26rem), 1fr));
+    column-gap: var(--space-8);
+  }
+  .essay {
+    display: grid;
+    grid-template-columns: auto 1fr;
+    grid-template-areas:
+      'n title'
+      'n meta';
+    gap: var(--space-2) var(--space-4);
+    align-content: start;
+    padding-block: var(--space-5);
+    border-block-end: 1px solid var(--rule);
+  }
+  .essay__n {
+    grid-area: n;
+    font-family: var(--font-serif);
+    font-size: var(--step-2);
+    font-weight: 300;
+    line-height: 1.2;
+    color: var(--rule-strong);
+    transition: color 0.2s;
+  }
+  .essay:hover .essay__n {
+    color: var(--accent);
+  }
+  .essay__title {
+    grid-area: title;
+    font-family: var(--font-serif);
+    font-size: var(--step-1);
+    line-height: 1.6;
+    color: var(--ink);
+    text-decoration: none;
+    text-wrap: pretty;
+  }
+  .essay__title:hover {
+    color: var(--accent);
+  }
+  .essay__meta {
     grid-area: meta;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0 var(--space-3);
+    font-size: 0.8rem;
   }
-  .surahs__bar {
-    grid-area: bar;
-    height: 3px;
-    margin-block-start: var(--space-2);
-    background: linear-gradient(to var(--bar-dir, right), var(--accent) var(--p), var(--fill-empty) var(--p));
+  .essay__meta a {
+    color: var(--accent);
+    text-decoration: none;
   }
-  :root[dir='rtl'] .surahs__bar {
-    --bar-dir: left;
+  .essay__meta a:hover {
+    text-decoration: underline;
+    text-underline-offset: 0.25em;
+  }
+  .essay__time {
+    color: var(--ink-3);
+  }
+  .essay__time::before {
+    content: '·';
+    margin-inline-end: var(--space-3);
   }
 </style>

@@ -8,6 +8,9 @@
 //  - Consecutive short videos (TikTok, YouTube Shorts) on the same day
 //    become one strip.
 //  - Quran-translation posts carry the verse range they produced.
+//  - Revisions of the translation and new or rewritten تبیین (noticed by the
+//    hourly sync, src/data/quran/changes.json) appear on the day they were
+//    made: one card for the day's revised verses, one per تبیین.
 //  - Persian readers also get the Imam Ali Foundation playlists (Friday
 //    sermons and the other series). Those talks are not on the language
 //    channels, so nothing else would surface them here.
@@ -19,10 +22,18 @@
 
 import type { Locale } from '../i18n/locales';
 import { seriesPages } from './collections';
-import { instagram, notes, quranByPost, tiktok, uploadKey, youtube } from './data';
+import { instagram, notes, quranByPost, quranChanges, quranFa, tiktok, uploadKey, youtube } from './data';
 import type { FeedItem } from './feed-types';
 
-export type FeedKind = 'note' | 'video' | 'shorts' | 'photo';
+export type FeedKind = 'note' | 'video' | 'shorts' | 'photo' | 'quran';
+
+/** A verse whose translation was revised: its text before, and now. */
+export interface RevisedVerse {
+  s: number;
+  a: number;
+  before: string;
+  after: string;
+}
 
 /** A foundation-series talk, shown on the Persian timeline beside the channels. */
 export interface SeriesMark {
@@ -41,7 +52,20 @@ export type FeedEntry =
   | { kind: 'note'; item: FeedItem; verses?: { surah: number; from: number; to: number } }
   | { kind: 'video'; item: FeedItem; versions: FeedItem[]; companions: FeedItem[]; series?: SeriesMark }
   | { kind: 'shorts'; items: FeedItem[] }
-  | { kind: 'photo'; item: FeedItem };
+  | { kind: 'photo'; item: FeedItem }
+  | { kind: 'quran'; change: 'translation'; date: string; verses: RevisedVerse[] }
+  | { kind: 'quran'; change: 'tabyin'; date: string; essays: TabyinEssay[] };
+
+/** A تبیین added or rewritten, with the verses it is attached to. */
+export interface TabyinEssay {
+  verses: { s: number; a: number }[];
+  title?: string;
+  isNew: boolean;
+  date: string;
+}
+
+/** When an entry was published (or, for a Quran change, noticed). */
+export const entryDate = (e: FeedEntry) => (e.kind === 'quran' ? e.date : e.kind === 'shorts' ? e.items[0].date : e.item.date);
 
 export interface FeedDay {
   /** YYYY-MM-DD in Tehran time, where he publishes */
@@ -201,6 +225,71 @@ function buildDays(feed: LocaleFeed, pool: FeedItem[], limit = Infinity): FeedDa
   return days;
 }
 
+/* ---------- Quran changes ---------- */
+
+/**
+ * Changes to the translation as timeline entries, by Tehran day: one card for
+ * all verses revised that day (their text at the start of the day, and now),
+ * one per تبیین. A verse whose current text is back to what it was is left out.
+ */
+const QURAN_DAYS: { day: string; entries: FeedEntry[] }[] = (() => {
+  const byDay = new Map<string, typeof quranChanges>();
+  for (const e of quranChanges) {
+    const d = dayKey(e.date);
+    (byDay.get(d) ?? byDay.set(d, []).get(d)!).push(e);
+  }
+  const now = (s: number, a: number) => quranFa.surahs[s]?.[a];
+  const out: { day: string; entries: FeedEntry[] }[] = [];
+  for (const [day, events] of byDay) {
+    const entries: FeedEntry[] = [];
+    // Events are newest first, so the oldest "before" of a verse wins.
+    const revised = new Map<string, RevisedVerse>();
+    let lastRevision = '';
+    for (const e of events) {
+      if (e.kind !== 'translation') continue;
+      lastRevision ||= e.date;
+      for (const v of e.verses) {
+        const cur = now(v.s, v.a);
+        if (cur) revised.set(`${v.s}:${v.a}`, { s: v.s, a: v.a, before: v.before ?? '', after: cur.text });
+      }
+    }
+    const verses = [...revised.values()]
+      .filter((v) => v.before.replace(/[\u200c\s]+/g, ' ').trim() !== v.after.replace(/[\u200c\s]+/g, ' ').trim())
+      .sort((x, y) => x.s - y.s || x.a - y.a);
+    if (verses.length) entries.push({ kind: 'quran', change: 'translation', date: lastRevision, verses });
+    // All of a day's تبیین share one card, newest first.
+    const essays = new Map<string, TabyinEssay>();
+    for (const e of events) {
+      if (e.kind !== 'tabyin') continue;
+      const live = e.verses.filter((v) => now(v.s, v.a)?.tabyin?.length);
+      if (!live.length) continue;
+      const k = e.title ?? `${live[0].s}:${live[0].a}`;
+      const seen = essays.get(k);
+      if (seen) seen.isNew &&= !!e.isNew;
+      else essays.set(k, { verses: live, title: e.title, isNew: !!e.isNew, date: e.date });
+    }
+    if (essays.size) entries.push({ kind: 'quran', change: 'tabyin', date: [...essays.values()][0].date, essays: [...essays.values()] });
+    if (entries.length) out.push({ day, entries });
+  }
+  return out;
+})();
+
+/** Fold Quran changes into a window's days, keeping every day newest first. */
+function withQuran(days: FeedDay[], from: string, to: string): FeedDay[] {
+  const out = days.map((d) => ({ ...d, entries: [...d.entries] }));
+  for (const q of QURAN_DAYS) {
+    if (q.day > from || q.day < to) continue;
+    let day = out.find((d) => d.key === q.day);
+    if (!day) {
+      day = { key: q.day, date: entryDate(q.entries[0]), entries: [] };
+      out.push(day);
+    }
+    day.entries.push(...q.entries);
+    day.entries.sort((x, y) => entryDate(y).localeCompare(entryDate(x)));
+  }
+  return out.sort((x, y) => y.key.localeCompare(x.key));
+}
+
 /* ---------- Timeline in 10-day pages ---------- */
 
 export const TIMELINE_SPAN = 10;
@@ -232,7 +321,10 @@ export function timeline(locale: Locale, scope: FeedScope = 'own'): TimelineChun
   if (cached) return cached;
   const feed = feedFor(locale, scope);
   const ALL = feed.pool;
-  const newest = ALL[0] ? Date.parse(dayKey(ALL[0].date)) : Date.now();
+  // The translation is Persian: its changes are on the Persian timeline and on "every language".
+  const quran = locale === 'fa' || scope === 'all';
+  const newestDay = [ALL[0] ? dayKey(ALL[0].date) : '', quran ? (QURAN_DAYS[0]?.day ?? '') : ''].sort().at(-1);
+  const newest = newestDay ? Date.parse(newestDay) : Date.now();
   const chunks: TimelineChunk[] = [];
   for (let k = 0; k * TIMELINE_SPAN < TIMELINE_MAX_DAYS; k++) {
     const fromMs = newest - k * TIMELINE_SPAN * DAY_MS;
@@ -243,7 +335,7 @@ export function timeline(locale: Locale, scope: FeedScope = 'own'): TimelineChun
       const d = dayKey(i.date);
       return d <= from && d >= to;
     });
-    const days = buildDays(feed, pool);
+    const days = quran ? withQuran(buildDays(feed, pool), from, to) : buildDays(feed, pool);
     const index = chunks.length;
     if (days.length) chunks.push({ index, slug: scope === 'all' ? `all-${index}` : String(index), from, to, days });
   }

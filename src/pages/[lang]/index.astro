@@ -2,7 +2,6 @@
 import '@fontsource/amiri-quran/400.css';
 import Icon from '../../components/Icon.astro';
 import Mark from '../../components/Mark.astro';
-import QuranMap from '../../components/QuranMap.astro';
 import SearchField from '../../components/SearchField.astro';
 import Timeline from '../../components/Timeline.astro';
 import YouTubePlayer from '../../components/YouTubePlayer.astro';
@@ -30,7 +29,7 @@ import {
   ytOrder,
 } from '../../lib/data';
 import { TIMELINE_SPAN, contentLang, featuredNote, timeline } from '../../lib/feed';
-import { compact, date, num } from '../../lib/format';
+import { compact, date, num, percent } from '../../lib/format';
 import { href, localePaths } from '../../lib/paths';
 import { PRODUCTION_URL } from '../../lib/site';
 import { verseHref } from '../../lib/quran-refs';
@@ -107,7 +106,7 @@ const sections: { key: string; title: string; count?: number; unit?: (n: string)
 
 /* Phones: the main sections as tiles under the hero (the index below is for wider screens) */
 const quick: { key: string; icon: 'book' | 'quote' | 'telegram' | 'youtube' | 'play' | 'file'; title: string; count?: string }[] = [
-  { key: 'quran', icon: 'book', title: s.sections.quran.title, count: s.quran.verses(n(totalTranslated)) },
+  { key: 'quran', icon: 'book', title: s.nav.quran, count: s.quran.verses(n(totalTranslated)) },
   { key: 'notes', icon: 'telegram', title: s.sections.notes.title, count: s.posts(n(notes.length)) },
   { key: 'videos', icon: 'youtube', title: s.sections.series.title, count: s.videosCount(n(youtube.items.length)) },
   { key: 'shorts', icon: 'play', title: s.nav.shorts, count: s.videosCount(n(tiktok.items.length + instagram.items.length + shorts.length)) },
@@ -146,7 +145,8 @@ const jsonLd = [
       <p class="hero__tag">{s.tagline}</p>
       {
         locale === 'fa' ? (
-          <p class="hero__actions">
+          // On wide screens the section bar under the hero leads to both.
+          <p class="hero__actions hero__actions--nav">
             <a class="btn btn--primary" href={href(locale, 'notes')}>
               {u.readNotes}
               <Icon name="arrow" class="flip" />
@@ -287,8 +287,14 @@ const jsonLd = [
           <h3>{s.sections.quran.title}</h3>
           <a class="more" href={href(locale, 'quran')}>{s.viewAll}<Icon name="chevron" class="flip" /></a>
         </header>
-        <p class="q-count num">{n(totalTranslated)}<span> / {n(6236)}</span></p>
-        <QuranMap locale={locale} compact />
+        <div class="q-total" role="progressbar" aria-valuemin="0" aria-valuemax="6236" aria-valuenow={totalTranslated} aria-label={s.quran.progress}>
+          <p class="q-count num">
+            {n(totalTranslated)}
+            <span> / {n(6236)}</span>
+            <b>{percent(locale, totalTranslated / 6236)}</b>
+          </p>
+          <span class="q-bar" style={`--p:${((totalTranslated / 6236) * 100).toFixed(2)}%`} />
+        </div>
         {
           nowSurah && quranNow && nowVerse && (
             <a class="q-verse" href={verseHref(quranNow)}>
@@ -373,6 +379,7 @@ const jsonLd = [
           <button type="button" aria-pressed="false" data-filter="video"><Icon name="youtube" />{u.videos}</button>
           <button type="button" aria-pressed="false" data-filter="shorts"><Icon name="tiktok" />{u.shorts}</button>
           {instagram.items.length > 0 && <button type="button" aria-pressed="false" data-filter="photo"><Icon name="instagram" />{u.instagram}</button>}
+          {locale === 'fa' && <button type="button" aria-pressed="false" data-filter="quran"><Icon name="book" />{u.quranFilter}</button>}
         </div>
       </div>
     </div>
@@ -674,11 +681,8 @@ const jsonLd = [
     gap: var(--space-3);
     padding: var(--space-6);
     background: var(--paper-2);
-    border-inline-start: 3px solid var(--accent);
-    border-radius: 0 var(--radius) var(--radius) 0;
-  }
-  :root[dir='rtl'] .feature {
-    border-radius: var(--radius) 0 0 var(--radius);
+    border-block-start: 2px solid var(--accent);
+    border-radius: 0 0 var(--radius) var(--radius);
   }
   .feature__label {
     display: flex;
@@ -958,6 +962,26 @@ const jsonLd = [
   .q-count span {
     font-size: 1rem;
     color: var(--ink-3);
+  }
+  .q-total {
+    display: grid;
+    gap: var(--space-3);
+  }
+  .q-count b {
+    float: inline-end;
+    font-family: var(--font-sans);
+    font-size: var(--step--1);
+    font-weight: 600;
+    color: var(--accent);
+    line-height: 2.25rem;
+  }
+  .q-bar {
+    height: 3px;
+    border-radius: 3px;
+    background: linear-gradient(to var(--end, left), var(--accent) var(--p), var(--fill-empty) var(--p));
+  }
+  :root[dir='ltr'] .q-bar {
+    --end: right;
   }
   .q-verse {
     display: grid;
@@ -1709,6 +1733,159 @@ const jsonLd = [
     }
     .timeline {
       margin-block-end: 0;
+    }
+  }
+  /* ---------- Wide screens: name and search beside the latest note, a bar
+     of the sections across the foot (mobile keeps its cover and tiles) ---------- */
+  @media (min-width: 48rem) {
+    .hero {
+      row-gap: var(--space-7);
+      padding-block: var(--space-4) var(--space-7);
+      align-items: stretch;
+    }
+    .hero__intro {
+      align-content: center;
+      gap: var(--space-2);
+    }
+    .hero__actions--nav {
+      display: none;
+    }
+    :global(.hero__search) {
+      max-width: none;
+      margin-block-start: var(--space-5);
+    }
+    .feature {
+      order: 2;
+      align-content: center;
+      padding: var(--space-2) 0;
+      background: none;
+      border: 0;
+      border-radius: 0;
+    }
+    .feature__quote {
+      display: none;
+    }
+    .feature__label {
+      align-items: center;
+    }
+    .feature__label span::before {
+      content: '';
+      display: inline-block;
+      width: 1.5rem;
+      height: 2px;
+      margin-inline-end: var(--space-2);
+      vertical-align: middle;
+      background: var(--accent);
+    }
+    .feature__title {
+      font-size: var(--step-2);
+      line-height: 1.45;
+    }
+
+    /* The sections, as on the Quran page: hairlines, a line of accent on hover. */
+    .quick {
+      display: block;
+      order: 3;
+      grid-column: 1 / -1;
+    }
+    .quick ul {
+      list-style: none;
+      margin: 0;
+      padding: 0;
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      border-block: 1px solid var(--rule);
+    }
+    .quick li + li {
+      border-inline-start: 1px solid var(--rule);
+    }
+    .quick li:nth-child(4) {
+      border-inline-start: 0;
+    }
+    .quick li:nth-child(n + 4) {
+      border-block-start: 1px solid var(--rule);
+    }
+    .quick a {
+      position: relative;
+      display: grid;
+      grid-template-columns: auto 1fr;
+      grid-template-areas: 'icon title' 'icon count';
+      align-items: center;
+      gap: 0.1rem var(--space-3);
+      height: 100%;
+      padding: var(--space-4);
+      color: var(--ink);
+      text-decoration: none;
+      transition: background 0.2s;
+    }
+    .quick a::before {
+      content: '';
+      position: absolute;
+      inset-block-start: -1px;
+      inset-inline: 0;
+      height: 2px;
+      background: var(--accent);
+      transform: scaleX(0);
+      transform-origin: var(--from, right);
+      transition: transform 0.3s ease;
+    }
+    :root[dir='ltr'] .quick a::before {
+      --from: left;
+    }
+    .quick a:hover {
+      background: var(--paper-2);
+    }
+    .quick a:hover::before {
+      transform: scaleX(1);
+    }
+    .quick__icon {
+      grid-area: icon;
+      display: grid;
+      place-items: center;
+      width: 2.5rem;
+      height: 2.5rem;
+      border-radius: 999px;
+      background: var(--accent-wash);
+      color: var(--accent);
+      --icon-cut: var(--accent-wash);
+    }
+    .quick__icon :global(svg) {
+      width: 1.15rem;
+      height: 1.15rem;
+    }
+    .quick__title {
+      grid-area: title;
+      font-weight: 600;
+    }
+    .quick a:hover .quick__title {
+      color: var(--accent);
+    }
+    .quick__count {
+      grid-area: count;
+      font-size: var(--step--1);
+      color: var(--ink-3);
+    }
+  }
+  @media (min-width: 62rem) {
+    .hero {
+      grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+      column-gap: 0;
+    }
+    .hero__intro {
+      padding-inline-end: var(--space-8);
+    }
+    .feature {
+      padding-inline-start: var(--space-8);
+      border-inline-start: 1px solid var(--rule);
+    }
+    .quick ul {
+      grid-template-columns: repeat(6, minmax(0, 1fr));
+    }
+    .quick li:nth-child(4) {
+      border-inline-start: 1px solid var(--rule);
+    }
+    .quick li:nth-child(n + 4) {
+      border-block-start: 0;
     }
   }
 </style>

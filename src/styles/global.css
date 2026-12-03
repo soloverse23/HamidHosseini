@@ -331,6 +331,8 @@ p {
 }
 .chapter .lede {
   grid-column: 2;
+  /* A page's introduction spans the header, like its title. */
+  max-width: none;
 }
 .chapter__aside {
   grid-column: 2;
@@ -1067,6 +1069,8 @@ p {
 }
 .chapter .lede {
   grid-column: 2;
+  /* A page's introduction spans the header, like its title. */
+  max-width: none;
 }
 .chapter__aside {
   grid-column: 2;

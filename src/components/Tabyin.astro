@@ -5,7 +5,7 @@
 // the translation notes. Used on the verse page and inside the surah page.
 import type { Locale } from '../i18n/locales';
 import { t } from '../i18n/strings';
-import type { TabyinBlock } from '../lib/data';
+import { tabyinMinutes, type TabyinBlock } from '../lib/data';
 import { num } from '../lib/format';
 import { linkRoots } from '../lib/glossary';
 import { richNote } from '../lib/quran-refs';
@@ -28,8 +28,7 @@ const s = t(locale);
 const hasTitle = blocks.length > 0 && 'h' in blocks[0];
 const title = hasTitle ? (blocks[0] as { h: string }).h : undefined;
 const body = hasTitle ? blocks.slice(1) : blocks;
-const words = blocks.reduce((n, b) => n + ('h' in b ? b.h : b.p).split(/\s+/).length, 0);
-const minutes = Math.max(1, Math.round(words / 200));
+const minutes = tabyinMinutes(blocks);
 const Title = `h${level}`;
 const Sub = `h${level + 1}`;
 const html = (line: string) => linkRoots(richNote(line, surah, localPost));

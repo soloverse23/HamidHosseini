@@ -9,6 +9,7 @@ import instagramManual from '../data/instagram-manual.json';
 import surahsJson from '../data/quran/surahs.json';
 import arabicJson from '../data/quran/arabic.json';
 import faTranslation from '../data/quran/fa.json';
+import quranChangesJson from '../data/quran/changes.json';
 import { LECTURES } from '../data/writings';
 import type { Locale } from '../i18n/locales';
 import type { FeedFile, FeedItem } from './feed-types';
@@ -153,6 +154,9 @@ export interface SurahMeta {
 }
 /** A block of a verse's تبیین: a heading, or a paragraph (lines split by \n). */
 export type TabyinBlock = { h: string } | { p: string };
+/** Minutes to read a تبیین, at 200 words a minute (at least one). */
+export const tabyinMinutes = (blocks: TabyinBlock[]) =>
+  Math.max(1, Math.round(blocks.reduce((n, b) => n + ('h' in b ? b.h : b.p).split(/\s+/).length, 0) / 200));
 export interface TranslatedAyah {
   text: string;
   notes?: string[];
@@ -171,9 +175,31 @@ export const quranFa = faTranslation as unknown as {
   surahs: Record<string, Record<string, TranslatedAyah>>;
 };
 
+/** Revisions of the translation and new or rewritten تبیین, newest first (scripts/quran/changes.ts). */
+export interface QuranChange {
+  date: string;
+  kind: 'translation' | 'tabyin';
+  verses: { s: number; a: number; before?: string }[];
+  title?: string;
+  isNew?: boolean;
+}
+export const quranChanges = (quranChangesJson as { events: QuranChange[] }).events;
+
 export const translatedCount = (n: number) => Object.keys(quranFa.surahs[n] ?? {}).length;
 export const totalTranslated = surahs.reduce((sum, s) => sum + translatedCount(s.n), 0);
 export const surahsStarted = surahs.filter((s) => translatedCount(s.n) > 0).length;
+/** Every verse with a تبیین, in Quran order, with its title (the first heading) when it has one. */
+export const tabyins = surahs.flatMap((m) =>
+  Object.entries(quranFa.surahs[m.n] ?? {})
+    .filter(([, v]) => v.tabyin?.length)
+    .map(([a, v]) => ({
+      surah: m.n,
+      ayah: Number(a),
+      title: 'h' in v.tabyin![0] ? v.tabyin![0].h : undefined,
+      minutes: tabyinMinutes(v.tabyin!),
+    }))
+    .sort((x, y) => x.ayah - y.ayah),
+);
 export const surahsDone = surahs.filter((s) => translatedCount(s.n) >= s.ayahs).length;
 
 /** The surah and highest verse from the most recent translation post. */

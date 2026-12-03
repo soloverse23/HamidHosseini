@@ -5,7 +5,7 @@
 import { LOCALE_META, isRtl, type Locale } from '../i18n/locales';
 import { t } from '../i18n/strings';
 import { ui } from '../i18n/ui';
-import { forReader, surahs, type YtLang } from '../lib/data';
+import { arabic, forReader, quranFa, surahs, type YtLang } from '../lib/data';
 import type { FeedItem } from '../lib/feed-types';
 import type { FeedEntry } from '../lib/feed';
 import { compact, duration, num } from '../lib/format';
@@ -58,6 +58,95 @@ const talkLede = (text: string) => {
     .find((l) => l.length > 40 && !/سخنران|^\s*مکان|لایک کنید|Timestamps|هشتگ|^#|زمان‌بندی|سابسکرایب|^خطبه‌های نماز/.test(l));
   return line ? excerpt(line, 220) : '';
 };
+/**
+ * A revised verse as one line: words taken out struck through, words put in
+ * marked, by a word-level longest-common-subsequence diff.
+ */
+const esc = (x: string) => x.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+/** 'punct': the same word, its punctuation changed. */
+type Run = { t: 'same' | 'punct' | 'del' | 'ins'; w: string[] };
+/** Word-level longest-common-subsequence diff; the old wording comes before the new. */
+const diffRuns = (before: string, after: string): Run[] => {
+  const a = before.split(/\s+/).filter(Boolean);
+  const b = after.split(/\s+/).filter(Boolean);
+  // A word is the same word with or without the punctuation that clings to it
+  // («بی‌گمان،» and «بی‌گمان»), and with or without its half-spaces.
+  const norm = (w: string) => w.replace(/\u200c/g, '').replace(/^[.،؛:!?«»()"]+|[.،؛:!?«»()"]+$/g, '') || w;
+  const L = Array.from({ length: a.length + 1 }, () => new Uint16Array(b.length + 1));
+  for (let i = a.length - 1; i >= 0; i--)
+    for (let j = b.length - 1; j >= 0; j--) L[i][j] = norm(a[i]) === norm(b[j]) ? L[i + 1][j + 1] + 1 : Math.max(L[i + 1][j], L[i][j + 1]);
+  const out: Run[] = [];
+  const add = (t: Run['t'], w: string) => {
+    const last = out.at(-1);
+    if (last?.t === t) last.w.push(w);
+    else out.push({ t, w: [w] });
+  };
+  let i = 0;
+  let j = 0;
+  while (i < a.length || j < b.length) {
+    if (i < a.length && j < b.length && norm(a[i]) === norm(b[j])) add(a[i].replace(/\u200c/g, '') === b[j].replace(/\u200c/g, '') ? 'same' : 'punct', b[j++]), i++;
+    else if (i < a.length && (j >= b.length || L[i + 1][j] >= L[i][j + 1])) add('del', a[i++]);
+    else add('ins', b[j++]);
+  }
+  return out;
+};
+const diffHtml = (runs: Run[]) =>
+  runs
+    .map((r) => (r.t === 'same' ? esc(r.w.join(' ')) : r.t === 'punct' ? `<span class="qp">${esc(r.w.join(' '))}</span>` : `<${r.t}>${esc(r.w.join(' '))}</${r.t}>`))
+    .join(' ');
+
+/** The edits of a verse as (old → new) pairs, punctuation at their edges set aside. */
+const edge = (x: string) => x.replace(/^[\s.،؛:!?«»()"]+|[\s.،؛:!?«»()"]+$/g, '');
+const editsOf = (runs: Run[]) => {
+  const out: { from: string; to: string }[] = [];
+  for (let k = 0; k < runs.length; k++) {
+    const r = runs[k];
+    if (r.t === 'same' || r.t === 'punct') continue;
+    const next = runs[k + 1];
+    let from = '';
+    let to = '';
+    if (r.t === 'del') {
+      from = r.w.join(' ');
+      if (next?.t === 'ins') (to = next.w.join(' ')), k++;
+    } else to = r.w.join(' ');
+    from = edge(from);
+    to = edge(to);
+    if (from.replace(/\u200c/g, '') !== to.replace(/\u200c/g, '')) out.push({ from, to });
+  }
+  return out;
+};
+
+/**
+ * A day's revisions, read as the translator's decisions: an edit made in two
+ * or more verses is one pattern (old → new, in which verses); verses whose
+ * edits are their own are shown in full.
+ */
+const revisionsOf = (verses: { s: number; a: number; before: string; after: string }[]) => {
+  const rows = verses.map((v) => {
+    const runs = diffRuns(v.before, v.after);
+    return { v, html: diffHtml(runs), edits: editsOf(runs) };
+  });
+  const key = (e: { from: string; to: string }) => `${e.from.replace(/\u200c/g, '')}→${e.to.replace(/\u200c/g, '')}`;
+  const groups = new Map<string, { from: string; to: string; verses: { s: number; a: number }[] }>();
+  for (const r of rows)
+    for (const e of r.edits) {
+      const g = groups.get(key(e)) ?? groups.set(key(e), { ...e, verses: [] }).get(key(e))!;
+      if (!g.verses.some((x) => x.s === r.v.s && x.a === r.v.a)) g.verses.push({ s: r.v.s, a: r.v.a });
+    }
+  // A word only added or only removed is a pattern when it says something on its own (not «با», «و»).
+  const telling = (g: { from: string; to: string }) => (g.from && g.to) || (g.from + g.to).replace(/\u200c/g, '').length >= 5;
+  const patterns = [...groups.values()]
+    .filter((g) => g.verses.length > 1 && telling(g))
+    .sort((x, y) => y.verses.length - x.verses.length);
+  const inPattern = new Set(patterns.map((g) => `${g.from.replace(/\u200c/g, '')}→${g.to.replace(/\u200c/g, '')}`));
+  // Verses with wording of their own to show; punctuation-only changes stay in the folded list.
+  const own = rows.filter((r) => r.edits.some((e) => !inPattern.has(key(e))));
+  return { rows, patterns, own };
+};
+const verseRef = (v: { s: number; a: number }) => `${surahName(v.s)} ${num(locale, v.a)}`;
+const verseHref = (v: { s: number; a: number }) => href('fa', `quran/${v.s}/${v.a}`);
+/** Verses shown in full on a revision card; the rest are links. */
+const SHOW = 3;
 const companionLabel = (c: FeedItem) =>
   (c.tags ?? []).includes('#پادکست') || c.kind === 'audio'
     ? u.podcast
@@ -265,6 +354,143 @@ const companionLabel = (c: FeedItem) =>
       </ul>
     </article>
   )
+}
+
+{
+  entry.kind === 'quran' &&
+    entry.change === 'translation' &&
+    (() => {
+      const { rows, patterns, own } = revisionsOf(entry.verses);
+      // With patterns to read, fewer verses in full keep the card short.
+      const shown = own.slice(0, patterns.length ? SHOW - 1 : SHOW);
+      // Folded, verse by verse: what the card has not said yet. A verse whose every
+      // edit is a pattern above is already told; punctuation-only changes are not.
+      const told = (r: (typeof rows)[number]) => r.edits.length > 0 && !own.includes(r);
+      const rest = rows.filter((r) => !shown.includes(r) && !told(r));
+      return (
+        <article class="card card--quran" data-kind="quran">
+          <div class="card__meta">
+            <span class="src" style="--brand:var(--accent)">
+              <Icon name="book" /> {u.quranLabel}
+            </span>
+            {!bare && <time datetime={entry.date}>{time(entry.date)}</time>}
+          </div>
+          <h3 class="card__title">{u.revisedTitle(num(locale, entry.verses.length), entry.verses.length === 1)}</h3>
+          {patterns.length > 0 && (
+            <ul class="qpat" lang="fa" dir="rtl" translate="no">
+              {patterns.map((g) => (
+                <li class="qpat__row">
+                  <span class="qpat__edit">
+                    {g.from && <del>{g.from}</del>}
+                    {g.from && g.to && <span class="qpat__arrow" aria-hidden="true">←</span>}
+                    {g.to && <ins>{g.to}</ins>}
+                  </span>
+                  <span class="qpat__count">{u.inVerses(num(locale, g.verses.length))}</span>
+                  <span class="qpat__refs">
+                    {g.verses.map((v) => (
+                      <a href={verseHref(v)}>{verseRef(v)}</a>
+                    ))}
+                  </span>
+                </li>
+              ))}
+            </ul>
+          )}
+          {shown.length > 0 && (
+            <ol class="qrev" lang="fa" dir="rtl" translate="no">
+              {shown.map((r) => (
+                <li class="qrev__item">
+                  <a class="qrev__ref" href={verseHref(r.v)}>
+                    <Icon name="book" />
+                    <span>{verseRef(r.v)}</span>
+                  </a>
+                  <p class="qrev__text" set:html={r.html} />
+                </li>
+              ))}
+            </ol>
+          )}
+          {rest.length > 0 && (
+            <details class="qall">
+              <summary>
+                {(shown.length ? u.otherRevisions : u.allRevisions)(num(locale, rest.length))}
+                <Icon name="chevron" class="qall__chev" />
+              </summary>
+              <ol class="qrev" lang="fa" dir="rtl" translate="no">
+                {rest.map((r) => (
+                  <li class="qrev__item">
+                    <a class="qrev__ref" href={verseHref(r.v)}>
+                      <Icon name="book" />
+                      <span>{verseRef(r.v)}</span>
+                    </a>
+                    <p class="qrev__text" set:html={r.html} />
+                  </li>
+                ))}
+              </ol>
+            </details>
+          )}
+        </article>
+      );
+    })()
+}
+
+{
+  entry.kind === 'quran' &&
+    entry.change === 'tabyin' &&
+    (() => {
+      const [lead, ...more] = entry.essays;
+      const v0 = lead.verses[0];
+      const blocks = quranFa.surahs[v0.s]?.[v0.a]?.tabyin ?? [];
+      const firstP = blocks.find((b): b is { p: string } => 'p' in b)?.p.split('\n')[0] ?? '';
+      const ar = arabic[v0.s]?.[v0.a - 1] ?? '';
+      const words = ar.split(' ');
+      const allNew = entry.essays.every((e) => e.isNew);
+      const badge = entry.essays.length > 1 ? (allNew ? u.tabyinNewMany(num(locale, entry.essays.length)) : u.tabyinMany(num(locale, entry.essays.length))) : allNew ? u.tabyinNew : u.tabyinRevised;
+      return (
+        <article class="card card--quran card--tabyin" data-kind="quran">
+          <div class="card__meta">
+            <span class="src" style="--brand:var(--accent)">
+              <Icon name="book" /> {u.quranLabel}
+            </span>
+            {!bare && <time datetime={entry.date}>{time(entry.date)}</time>}
+            <span class:list={['qtab__badge', { 'is-new': allNew }]}>{badge}</span>
+          </div>
+          <div class="qtab" lang="fa" dir="rtl" translate="no">
+            {ar && (
+              <p class="qtab__ar quran-ar" lang="ar">
+                {words.slice(0, 9).join(' ')}
+                {words.length > 9 ? ' …' : ''}
+              </p>
+            )}
+            <h3 class="card__title qtab__title">
+              <a href={verseHref(v0)}>{lead.title ?? verseRef(v0)}</a>
+            </h3>
+            {firstP && <p class="card__body clamp-3">{excerpt(firstP, 300)}</p>}
+            <p class="qtab__verses">
+              {lead.verses.map((v) => (
+                <a href={verseHref(v)}>{verseRef(v)}</a>
+              ))}
+            </p>
+          </div>
+          {more.length > 0 && (
+            <ol class="qtab__list" lang="fa" dir="rtl" translate="no">
+              {more.map((e) => (
+                <li>
+                  <a class="qtab__item" href={verseHref(e.verses[0])}>
+                    {e.title ?? verseRef(e.verses[0])}
+                  </a>
+                  <span class="qtab__refs">{e.verses.map(verseRef).join('، ')}</span>
+                </li>
+              ))}
+            </ol>
+          )}
+          <div class="card__links">
+            <a class="card__go" href={verseHref(v0)}>
+              {u.readTabyin}
+              <Icon name="arrow" class="flip" />
+            </a>
+          </div>
+        </article>
+      );
+    })()
 }
 
 {
@@ -552,5 +778,242 @@ const companionLabel = (c: FeedItem) =>
     .strip li {
       width: 4.5rem;
     }
+  }
+
+  /* ---------- Quran changes ---------- */
+  .qrev {
+    list-style: none;
+    padding: 0;
+    margin: 0;
+    display: grid;
+    gap: var(--space-3);
+    max-width: 46rem;
+  }
+  .qrev__item {
+    display: grid;
+    gap: var(--space-1);
+    padding-inline-start: var(--space-4);
+    border-inline-start: 2px solid var(--accent-wash);
+  }
+  .qrev__ref {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.35rem;
+    width: fit-content;
+    font-size: 0.8125rem;
+    font-weight: 600;
+    color: var(--accent);
+    text-decoration: none;
+  }
+  .qrev__ref:hover {
+    text-decoration: underline;
+  }
+  .qrev__ref :global(svg) {
+    width: 0.85rem;
+    height: 0.85rem;
+  }
+  .qrev__text {
+    font-size: 1rem;
+    line-height: 2;
+    color: var(--ink);
+  }
+  .qrev__text :global(ins) {
+    text-decoration: none;
+    background: var(--accent-wash);
+    color: var(--accent-ink);
+    border-radius: 3px;
+    padding: 0.05em 0.2em;
+    box-decoration-break: clone;
+    -webkit-box-decoration-break: clone;
+  }
+  .qrev__text :global(.qp) {
+    text-decoration: underline dotted var(--accent);
+    text-underline-offset: 0.35em;
+  }
+  .qrev__text :global(del) {
+    color: var(--ink-3);
+    text-decoration-color: color-mix(in srgb, var(--ink-3) 70%, transparent);
+    text-decoration-thickness: 1px;
+    font-size: 0.92em;
+  }
+  .qpat {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    max-width: 46rem;
+    display: grid;
+    border-block: 1px solid var(--rule);
+  }
+  .qpat__row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: var(--space-1) var(--space-3);
+    padding-block: var(--space-2);
+  }
+  .qpat__row + .qpat__row {
+    border-block-start: 1px dashed var(--rule);
+  }
+  .qpat__edit {
+    display: inline-flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: var(--space-2);
+    font-size: 1rem;
+  }
+  .qpat__edit del {
+    color: var(--ink-3);
+    text-decoration-thickness: 1px;
+  }
+  .qpat__edit ins {
+    text-decoration: none;
+    background: var(--accent-wash);
+    color: var(--accent-ink);
+    border-radius: 3px;
+    padding: 0.05em 0.3em;
+    font-weight: 600;
+  }
+  .qpat__arrow {
+    color: var(--ink-3);
+    font-size: 0.85em;
+  }
+  .qpat__count {
+    font-size: 0.75rem;
+    color: var(--paper);
+    background: var(--ink-3);
+    border-radius: 999px;
+    padding: 0 0.5rem;
+    line-height: 1.6;
+  }
+  .qpat__refs {
+    display: inline-flex;
+    flex-wrap: wrap;
+    gap: 0 var(--space-2);
+    font-size: 0.8125rem;
+  }
+  .qpat__refs a {
+    color: var(--accent);
+    text-decoration: none;
+  }
+  .qpat__refs a:not(:last-child)::after {
+    content: '،';
+    color: var(--ink-3);
+  }
+  .qpat__refs a:hover {
+    text-decoration: underline;
+  }
+  .qall summary {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-2);
+    cursor: pointer;
+    list-style: none;
+    font-size: 0.8125rem;
+    font-weight: 500;
+    color: var(--accent);
+  }
+  .qall summary::-webkit-details-marker {
+    display: none;
+  }
+  .qall summary :global(.qall__chev) {
+    width: 0.8rem;
+    height: 0.8rem;
+    rotate: 90deg;
+    transition: rotate 0.2s;
+  }
+  .qall[open] summary :global(.qall__chev) {
+    rotate: -90deg;
+  }
+  .qall[open] > .qrev {
+    margin-block-start: var(--space-3);
+  }
+  .qrev__more {
+    font-size: 0.8125rem;
+    color: var(--ink-3);
+  }
+  .qtab {
+    display: grid;
+    gap: var(--space-2);
+    max-width: 46rem;
+    padding: var(--space-4) var(--space-5);
+    background: var(--paper-2);
+    border-inline-start: 3px solid var(--accent);
+    border-radius: var(--radius);
+  }
+  .qtab__ar {
+    font-size: 1.3rem;
+    line-height: 1.9;
+    color: var(--accent);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .qtab__title {
+    font-family: var(--font-serif);
+  }
+  .qtab__verses {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-1) var(--space-3);
+    font-size: 0.8125rem;
+  }
+  .qtab__verses a {
+    color: var(--accent);
+    text-decoration: none;
+    font-weight: 600;
+  }
+  .qtab__verses a:hover {
+    text-decoration: underline;
+  }
+  .qtab__list {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    max-width: 46rem;
+    display: grid;
+    counter-reset: tab;
+  }
+  .qtab__list li {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: var(--space-1) var(--space-3);
+    padding-block: var(--space-2);
+    border-block-end: 1px dashed var(--rule);
+  }
+  .qtab__list li:last-child {
+    border-block-end: 0;
+  }
+  .qtab__item {
+    font-weight: 600;
+    color: var(--ink);
+    text-decoration: none;
+  }
+  .qtab__item::before {
+    content: '◆';
+    margin-inline-end: var(--space-2);
+    font-size: 0.6em;
+    vertical-align: 0.25em;
+    color: var(--accent);
+  }
+  .qtab__item:hover {
+    color: var(--accent);
+  }
+  .qtab__refs {
+    font-size: 0.8125rem;
+    color: var(--ink-3);
+  }
+  .qtab__badge {
+    padding: 0 0.55rem;
+    border-radius: 999px;
+    line-height: 1.7;
+    border: 1px solid var(--accent);
+    color: var(--accent);
+    font-weight: 600;
+  }
+  .qtab__badge.is-new {
+    background: var(--accent);
+    border-color: var(--accent);
+    color: var(--paper);
   }
 </style>

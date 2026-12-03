@@ -4,7 +4,7 @@
 // and by /[lang]/timeline/N/ fragments that "load more" appends.
 import { LOCALE_META, type Locale } from '../i18n/locales';
 import { ui } from '../i18n/ui';
-import type { FeedDay, FeedEntry } from '../lib/feed';
+import { entryDate, type FeedDay, type FeedEntry } from '../lib/feed';
 import { date, num } from '../lib/format';
 import FeedCard from './FeedCard.astro';
 
@@ -16,7 +16,7 @@ const { locale, days } = Astro.props;
 const u = ui(locale);
 
 const BRAND = { telegram: '#229ED9', youtube: '#E62117', tiktok: 'var(--brand-tiktok)', instagram: '#D62976' } as const;
-const first = (e: FeedEntry) => (e.kind === 'shorts' ? e.items[0] : e.item);
+const brandOf = (e: FeedEntry) => (e.kind === 'quran' ? 'var(--accent)' : BRAND[(e.kind === 'shorts' ? e.items[0] : e.item).source]);
 const time = (iso: string) =>
   new Intl.DateTimeFormat(LOCALE_META[locale].intl, {
     hour: '2-digit',
@@ -44,11 +44,11 @@ const weekday = (iso: string) =>
       </div>
       <ol class="tl-entries">
         {d.entries.map((e) => {
-          const item = first(e);
+          const at = entryDate(e);
           return (
-            <li class="tl-entry" data-kind={e.kind} style={`--brand:${BRAND[item.source]}`}>
-              <time class="tl-time" datetime={item.date}>
-                {time(item.date)}
+            <li class="tl-entry" data-kind={e.kind} style={`--brand:${brandOf(e)}`}>
+              <time class="tl-time" datetime={at}>
+                {time(at)}
               </time>
               <span class="tl-dot" aria-hidden="true" />
               <div class="tl-card">
