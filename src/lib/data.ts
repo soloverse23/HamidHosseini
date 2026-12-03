@@ -151,9 +151,13 @@ export interface SurahMeta {
   ayahs: number;
   place: 'mecca' | 'medina';
 }
+/** A block of a verse's تبیین: a heading, or a paragraph (lines split by \n). */
+export type TabyinBlock = { h: string } | { p: string };
 export interface TranslatedAyah {
   text: string;
   notes?: string[];
+  /** The تبیین: a longer essay on the verse; its first block is usually its title. */
+  tabyin?: TabyinBlock[];
   /** Telegram post that proposed it; absent for verses only in the translation database */
   post?: number;
   date?: string;

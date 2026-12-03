@@ -45,6 +45,8 @@
   --space-7: 3rem;
   --space-8: 4.5rem;
   --radius: 2px;
+  /* Visible height of the sticky site header (set exactly by Header.astro). */
+  --header-h: 4.85rem;
 
   color-scheme: light;
 }
@@ -66,6 +68,11 @@
     --fill-empty: #2a2721;
     --brand-tiktok: #ece6d9;
     color-scheme: dark;
+  }
+}
+@media (max-width: 62rem) {
+  :root {
+    --header-h: calc(3.5rem + 1px);
   }
 }
 :root[data-theme='dark'] {
@@ -113,7 +120,7 @@
 html {
   -webkit-text-size-adjust: 100%;
   text-size-adjust: 100%;
-  scroll-padding-block-start: var(--space-6);
+  scroll-padding-block-start: calc(var(--header-h) + var(--space-6));
 }
 body {
   min-height: 100vh;
@@ -849,7 +856,7 @@ bdi,
 html {
   -webkit-text-size-adjust: 100%;
   text-size-adjust: 100%;
-  scroll-padding-block-start: var(--space-6);
+  scroll-padding-block-start: calc(var(--header-h) + var(--space-6));
 }
 body {
   min-height: 100vh;
@@ -1500,7 +1507,7 @@ bdi,
   }
   .day__head {
     position: sticky;
-    inset-block-start: var(--space-4);
+    inset-block-start: calc(var(--header-h) + var(--space-4));
     align-self: start;
   }
 }

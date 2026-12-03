@@ -18,6 +18,7 @@ export function GET({ site }: APIContext) {
     for (const [a, v] of Object.entries(ayahs).sort(([x], [y]) => Number(x) - Number(y))) {
       out.push(`### ${m.n}:${a} | ${o}/fa/quran/${m.n}/${a}/`, arabic[m.n][Number(a) - 1], v.text);
       for (const note of v.notes ?? []) out.push(`- ${note}`);
+      if (v.tabyin?.length) out.push('', 'Commentary (تبیین):', ...v.tabyin.map((b) => ('h' in b ? `#### ${b.h}` : b.p)));
       out.push('');
     }
   }

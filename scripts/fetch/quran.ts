@@ -2,7 +2,8 @@
  * Quran translation database → src/data/quran/fa.json
  *
  * The group translation is kept in its own database (translation plus up to
- * eleven explanation notes per verse). It is the authoritative text: the
+ * eleven explanation notes per verse, and for some verses a longer تبیین: an
+ * essay on what the verse means). It is the authoritative text: the
  * Telegram posts are only where each verse was first proposed. So the text and
  * notes come from the database, and each verse is linked to its post using the
  * Telegram parse (src/data/quran/fa-telegram.json, written by
@@ -15,7 +16,7 @@
  */
 import { readFile, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
-import { dice, skeleton, type TranslatedAyah, type Translation } from '../quran/from-telegram';
+import { dice, skeleton, type TabyinBlock, type TranslatedAyah, type Translation } from '../quran/from-telegram';
 import { fetchText, ROOT } from './lib/store';
 
 // The database's address is kept out of the repository: QURAN_API_URL comes
@@ -35,6 +36,8 @@ interface ApiVerse {
   sura_no: number;
   aya_no: number;
   translation: string | null;
+  /** تبیین, as HTML: a <div> per heading, <p> per paragraph, <br> for line breaks. */
+  tabaion?: string | null;
   [k: `explanation_${string}`]: string | null;
 }
 
@@ -67,6 +70,46 @@ function notesOf(v: ApiVerse): string[] {
     .sort()
     .map((k) => clean(v[k as `explanation_${string}`]))
     .filter(Boolean);
+}
+
+const ENTITIES: Record<string, string> = { amp: '&', lt: '<', gt: '>', quot: '"', apos: "'", nbsp: ' ', zwnj: '\u200c', zwj: '\u200d' };
+const decode = (s: string) =>
+  s.replace(/&(#x[\da-f]+|#\d+|\w+);/gi, (m, e: string) =>
+    e[0] === '#' ? String.fromCodePoint(parseInt(e.slice(e[1] === 'x' || e[1] === 'X' ? 2 : 1), e[1] === 'x' || e[1] === 'X' ? 16 : 10)) : ENTITIES[e.toLowerCase()] ?? m,
+  );
+
+/**
+ * The تبیین as plain blocks: headings (the database writes them as bold
+ * <div>s) and paragraphs, whose <br>s become newlines. Only the text is kept;
+ * the site does its own markup, so no HTML from the database reaches a page.
+ */
+function tabyinOf(html: string | null | undefined): TabyinBlock[] {
+  const blocks: TabyinBlock[] = [];
+  const text = (s: string, keepBreaks: boolean) =>
+    decode(s.replace(/<br\s*\/?>/gi, keepBreaks ? '\n' : ' ').replace(/<[^>]*>/g, ''))
+      .split('\n')
+      .map((l) => l.replace(/[ \t\u00a0]+/g, ' ').trim())
+      .filter(Boolean)
+      .join('\n');
+  const src = (html ?? '').replace(/\r\n?/g, '\n');
+  // Top-level <div>/<p>/<h1-6> elements, and any loose text between them as a paragraph.
+  const re = /<(div|p|h[1-6])\b[^>]*>([\s\S]*?)<\/\1\s*>/gi;
+  let at = 0;
+  const loose = (s: string) => {
+    const p = text(s, true);
+    if (p) blocks.push({ p });
+  };
+  for (const m of src.matchAll(re)) {
+    loose(src.slice(at, m.index));
+    at = m.index! + m[0].length;
+    if (m[1].toLowerCase() === 'p') loose(m[2]);
+    else {
+      const h = text(m[2], false);
+      if (h) blocks.push({ h });
+    }
+  }
+  loose(src.slice(at));
+  return blocks;
 }
 
 /**
@@ -127,7 +170,13 @@ export async function run() {
     const text = clean(v.translation);
     if (!text) continue;
     const notes = notesOf(v);
-    const entry: TranslatedAyah = { text, ...(notes.length ? { notes } : {}), ...postOf(telegram?.surahs ?? {}, v.sura_no, v.aya_no) };
+    const tabyin = tabyinOf(v.tabaion);
+    const entry: TranslatedAyah = {
+      text,
+      ...(notes.length ? { notes } : {}),
+      ...(tabyin.length ? { tabyin } : {}),
+      ...postOf(telegram?.surahs ?? {}, v.sura_no, v.aya_no),
+    };
     (surahs[v.sura_no] ??= {})[v.aya_no] = entry;
   }
   const misfiled = dropMisfiled(surahs, arabic);
@@ -154,7 +203,8 @@ export async function run() {
   await writeFile(join(ROOT, 'src/data/quran/fa.json'), JSON.stringify(out, null, 1) + '\n');
 
   const unlinked = Object.entries(surahs).flatMap(([s, a]) => Object.entries(a).filter(([, v]) => !v.post).map(([n]) => `${s}:${n}`));
-  console.log(`quran: ${now} verses (was ${before}); without a source post: ${unlinked.length ? unlinked.join(', ') : 'none'}`);
+  const withTabyin = Object.values(surahs).reduce((n, a) => n + Object.values(a).filter((v) => v.tabyin).length, 0);
+  console.log(`quran: ${now} verses (was ${before}), ${withTabyin} with a تبیین; without a source post: ${unlinked.length ? unlinked.join(', ') : 'none'}`);
 }
 
 if (import.meta.url === `file://${process.argv[1]}`) {

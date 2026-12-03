@@ -175,6 +175,24 @@ const navHref = (path: string) => (path.startsWith('#') ? `${href(locale)}${path
 </header>
 
 <script>
+  // The header stays on screen. On wide screens it is pinned by its main bar:
+  // the thin channel bar above scrolls away. --header-h is the height that
+  // stays visible, so every other sticky element (and anchor targets) can sit
+  // below it; --topbar-h is how far the header slides up before it sticks.
+  {
+    const head = document.querySelector<HTMLElement>('.site-header');
+    const top = head?.querySelector<HTMLElement>('.topbar');
+    if (head) {
+      const root = document.documentElement.style;
+      const set = () => {
+        const tb = top && top.offsetParent !== null ? top.offsetHeight : 0;
+        root.setProperty('--topbar-h', `${tb}px`);
+        root.setProperty('--header-h', `${head.offsetHeight - tb}px`);
+      };
+      set();
+      new ResizeObserver(set).observe(head);
+    }
+  }
   const menu = document.querySelector<HTMLDetailsElement>('.lang');
   if (menu) {
     document.addEventListener('click', (e) => {
@@ -238,7 +256,9 @@ const navHref = (path: string) => (path.startsWith('#') ? `${href(locale)}${path
 
 <style>
   .site-header {
-    position: relative;
+    position: sticky;
+    z-index: 40;
+    inset-block-start: calc(-1 * var(--topbar-h, 0px));
     background: var(--paper);
     border-block-end: 1px solid var(--rule);
   }
@@ -638,11 +658,6 @@ const navHref = (path: string) => (path.startsWith('#') ? `${href(locale)}${path
      Every offset is logical (inline-start/end), so the bar and the sheet
      mirror themselves for Persian, Arabic and Urdu. */
   @media (max-width: 62rem) {
-    .site-header {
-      position: sticky;
-      z-index: 40;
-      inset-block-start: 0;
-    }
     .topbar {
       display: none;
     }

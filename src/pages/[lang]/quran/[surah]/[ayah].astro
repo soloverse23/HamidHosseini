@@ -5,6 +5,7 @@
 // so the pages exist once, under /fa/; other languages link here.
 import '@fontsource/amiri-quran/400.css';
 import Icon from '../../../../components/Icon.astro';
+import Tabyin from '../../../../components/Tabyin.astro';
 import { type Locale } from '../../../../i18n/locales';
 import { t } from '../../../../i18n/strings';
 import Base from '../../../../layouts/Base.astro';
@@ -116,6 +117,8 @@ const url = new URL(href('fa', `quran/${meta.n}/${ayah}`), Astro.site).toString(
         </section>
       )
     }
+
+    {v.tabyin && v.tabyin.length > 0 && <Tabyin blocks={v.tabyin} surah={meta.n} locale={locale} localPost={localPost} level={2} />}
 
     <div class="verse__meta">
       {

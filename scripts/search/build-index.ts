@@ -85,7 +85,7 @@ for (const m of surahs) {
       type: 'quran',
       lang: v ? ['ar', 'fa'] : ['ar'],
       title: v?.text ?? '',
-      body: `${ar} ${(v?.notes ?? []).join(' ')} ${m.fa} ${m.ar} ${m.translit}`,
+      body: `${ar} ${(v?.notes ?? []).join(' ')} ${(v?.tabyin ?? []).map((b) => ('h' in b ? b.h : b.p)).join(' ')} ${m.fa} ${m.ar} ${m.translit}`,
       meta: {
         kind: 'ayah',
         path: v ? `quran/${m.n}/${a}` : `quran/${m.n}#a${a}`,

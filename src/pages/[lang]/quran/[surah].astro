@@ -1,7 +1,8 @@
 ---
 import '@fontsource/amiri-quran/400.css';
 import Icon from '../../../components/Icon.astro';
-import { LOCALES, isRtl, type Locale } from '../../../i18n/locales';
+import Tabyin from '../../../components/Tabyin.astro';
+import { LOCALES, LOCALE_META, isRtl, type Locale } from '../../../i18n/locales';
 import { t } from '../../../i18n/strings';
 import Base from '../../../layouts/Base.astro';
 import { arabic, noteById, quranFa, surahs, translatedCount } from '../../../lib/data';
@@ -30,6 +31,24 @@ const subtitle = locale === 'en' ? meta.en : locale === 'ro' ? meta.translit : u
 const showBasmala = meta.n !== 1 && meta.n !== 9;
 const title = `${s.quran.surah} ${localName(meta)}`;
 const localPost = (id: string) => (noteById.has(id) ? href('fa', `notes/${id}`) : undefined);
+
+// The verse rail: one equal slot per verse. Runs of translated verses are
+// drawn on it, a dot marks each verse with a تبیین, and ticks every 10 verses
+// (every verse in short surahs) help aim.
+const N = meta.ayahs;
+const pct = (x: number) => `${((x / N) * 100).toFixed(3)}%`;
+const runs: [number, number][] = [];
+for (let a = 1; a <= N; a++) {
+  if (!tr[a]) continue;
+  const last = runs.at(-1);
+  if (last && last[1] === a - 1) last[1] = a;
+  else runs.push([a, a]);
+}
+const tabyinAt = Object.entries(tr)
+  .filter(([, v]) => v.tabyin?.length)
+  .map(([a]) => Number(a));
+const tickStep = N <= 24 ? 1 : 10;
+const ticks = Array.from({ length: Math.floor((N - 1) / tickStep) }, (_, i) => (i + 1) * tickStep).filter((x) => x < N);
 ---
 
 <Base
@@ -71,28 +90,95 @@ const localPost = (id: string) => (noteById.has(id) ? href('fa', `notes/${id}`) 
         <span>{s.quran.translated(n(done), n(meta.ayahs))}</span>
       </p>
       {locale !== 'fa' && done > 0 && <p class="note-lang">{s.quran.onlyPersian}</p>}
-
-      <div class="surah__tools">
-        <form class="jump" action="#" data-base={href(locale, 'quran')}>
-          <label for="jump" class="visually-hidden">{s.quran.jump}</label>
-          <select id="jump">
-            {surahs.map((m) => (
-              <option value={m.n} selected={m.n === meta.n}>
-                {n(m.n)}. {localName(m)}
-              </option>
-            ))}
-          </select>
-        </form>
-        {
-          done > 0 && done < meta.ayahs && (
-            <label class="only">
-              <input type="checkbox" id="only-translated" />
-              {s.quran.translationOnly}
-            </label>
-          )
-        }
-      </div>
+      {
+        done > 0 && done < meta.ayahs && (
+          <label class="only">
+            <input type="checkbox" id="only-translated" />
+            {s.quran.translationOnly}
+          </label>
+        )
+      }
     </header>
+  </div>
+
+  <!-- The navigator: a band that stays under the site header while reading. -->
+  <div class="qband">
+    <div class="wrap surah qnav" data-intl={LOCALE_META[locale].intl} data-total={N}>
+      <details class="picker">
+        <summary class="picker__btn" aria-label={s.quran.jump}>
+          <span class="picker__n num">{n(meta.n)}</span>
+          <span class="picker__name">{localName(meta)}</span>
+          <Icon name="chevron" class="picker__chev" />
+        </summary>
+        <div class="picker__panel">
+          <div class="picker__search">
+            <Icon name="search" />
+            <input
+              type="search"
+              class="picker__q"
+              placeholder={s.quran.findSurah}
+              aria-label={s.quran.findSurah}
+              autocomplete="off"
+              spellcheck="false"
+            />
+          </div>
+          <a class="picker__go" hidden data-tpl={s.quran.goTo('{s}', '{a}')} href="#"></a>
+          <ul class="picker__list">
+            {
+              surahs.map((m) => {
+                const d = translatedCount(m.n);
+                return (
+                  <li data-key={`${m.n} ${m.fa} ${m.ar} ${m.translit} ${m.en}`} data-n={m.n} data-name={localName(m)} data-ayahs={m.ayahs}>
+                    <a href={href(locale, `quran/${m.n}`)} class="pick" aria-current={m.n === meta.n ? 'page' : undefined}>
+                      <span class="pick__n num">{n(m.n)}</span>
+                      <span class="pick__name">{localName(m)}</span>
+                      <span class="pick__ar" lang="ar" translate="no">{m.ar}</span>
+                      <span class="pick__meta">
+                        {s.quran.verses(n(m.ayahs))} · {m.place === 'mecca' ? s.quran.mecca : s.quran.medina}
+                      </span>
+                      <span class="pick__bar" style={`--d:${(d / m.ayahs).toFixed(3)}`} aria-hidden="true" />
+                    </a>
+                  </li>
+                );
+              })
+            }
+          </ul>
+          <p class="picker__empty" hidden>{s.quran.noSurah}</p>
+        </div>
+      </details>
+
+      <div
+        class="rail"
+        role="slider"
+        tabindex="0"
+        aria-label={s.quran.verseRail}
+        aria-valuemin="1"
+        aria-valuemax={N}
+        aria-valuenow="1"
+        style="--p: 0"
+      >
+        <span class="rail__track">
+          {runs.map(([a, b]) => <span class="rail__run" style={`inset-inline-start:${pct(a - 1)};width:${pct(b - a + 1)}`} />)}
+          {ticks.map((x) => <span class:list={['rail__tick', { 'rail__tick--major': x % 50 === 0 }]} style={`inset-inline-start:${pct(x)}`} />)}
+          <span class="rail__fill" />
+        </span>
+        {tabyinAt.map((a) => <span class="rail__mark" style={`inset-inline-start:${pct(a - 0.5)}`} title={`${s.quran.tabyin} · ${n(a)}`} />)}
+        <span class="rail__thumb" />
+        <span class="rail__bubble" aria-hidden="true">
+          <b class="rail__bn"></b>
+          <span class="rail__bt" lang="fa" dir="rtl"></span>
+        </span>
+      </div>
+
+      <label class="count">
+        <span class="visually-hidden">{s.quran.verseInput}</span>
+        <input class="count__in num" type="text" inputmode="numeric" enterkeyhint="go" value={n(1)} size="3" autocomplete="off" />
+        <span class="count__of num">/ {n(N)}</span>
+      </label>
+    </div>
+  </div>
+
+  <div class="wrap surah">
 
     {showBasmala && <p class="basmala quran-ar" lang="ar" translate="no">بِسْمِ ٱللَّهِ ٱلرَّحْمَٰنِ ٱلرَّحِيمِ</p>}
 
@@ -101,38 +187,59 @@ const localPost = (id: string) => (noteById.has(id) ? href('fa', `notes/${id}`) 
         verses.map((text, i) => {
           const a = i + 1;
           const v = tr[a];
+          const hasNotes = !!v?.notes?.length;
+          const tabyin = v?.tabyin?.length ? v.tabyin : undefined;
+          const tabyinTitle = tabyin && 'h' in tabyin[0] ? tabyin[0].h : undefined;
           return (
-            <li id={`a${a}`} class:list={['ayah', { 'ayah--none': !v }]}>
-              <a class="ayah__n num" href={v ? href('fa', `quran/${meta.n}/${a}`) : `#a${a}`} aria-label={`${meta.n}:${a}`}>
-                {n(a)}
+            <li id={`a${a}`} class:list={['ayah', { 'ayah--none': !v }]} data-a={a}>
+              <a
+                class="ayah__n"
+                href={v ? href('fa', `quran/${meta.n}/${a}`) : `#a${a}`}
+                aria-label={v ? s.quran.verseTitle(n(a), meta.fa) : `${meta.n}:${a}`}
+                lang="ar"
+                translate="no"
+              >
+                ﴿{num('ar', a)}﴾
               </a>
-              <p class="quran-ar ayah__ar" lang="ar" translate="no">
-                {text}{' '}
-                {v ? (
-                  <a class="ayah__end" href={href('fa', `quran/${meta.n}/${a}`)} aria-label={s.quran.verseTitle(n(a), meta.fa)}>﴿{num('ar', a)}﴾</a>
-                ) : (
-                  <span class="ayah__end">﴿{num('ar', a)}﴾</span>
-                )}
-              </p>
+              <p class="quran-ar ayah__ar" lang="ar" translate="no">{text}</p>
               {v ? (
-                <div class="ayah__tr">
-                  <div lang="fa" dir="rtl" translate="no">
-                    <p>{v.text}</p>
-                  </div>
-                  {v.notes && v.notes.length > 0 && (
-                    <details class="ayah__notes">
-                      <summary>{s.quran.notes} ({n(v.notes.length)})</summary>
-                      <ul lang="fa" dir="rtl" translate="no">
-                        {v.notes.map((x, i) => (
-                          <li set:html={linkRoots(richNote(x, meta.n, localPost), { surah: meta.n, ayah: Number(a), note: i })} />
-                        ))}
-                      </ul>
-                    </details>
-                  )}
-                  {v.post && (
-                    <a class="ayah__src meta" href={`https://t.me/hamidhossaini/${v.post}`} rel="noopener" target="_blank" dir={isRtl(locale) ? 'rtl' : 'ltr'}>
-                      {s.quran.proposedIn} #{plain(locale, v.post)}{v.date && ` · ${date(locale, v.date, 'short')}`}
-                    </a>
+                <div class="ayah__body">
+                  <p class="ayah__text" lang="fa" dir="rtl" translate="no">{v.text}</p>
+                  {(hasNotes || tabyin || v.post) && (
+                    <div class="ayah__foot">
+                      {hasNotes && (
+                        <details class="fold">
+                          <summary class="chip">
+                            <span>{s.quran.notes}</span>
+                            <span class="chip__count num">{n(v.notes!.length)}</span>
+                            <Icon name="chevron" class="chip__chev" />
+                          </summary>
+                          <ol class="fold__notes" lang="fa" dir="rtl" translate="no">
+                            {v.notes!.map((x, i) => (
+                              <li set:html={linkRoots(richNote(x, meta.n, localPost), { surah: meta.n, ayah: a, note: i })} />
+                            ))}
+                          </ol>
+                        </details>
+                      )}
+                      {tabyin && (
+                        <details class="fold fold--tabyin">
+                          <summary class="chip chip--tabyin">
+                            <Icon name="book" class="chip__icon" />
+                            <span>{s.quran.tabyin}</span>
+                            {tabyinTitle && <span class="chip__title" lang="fa">{tabyinTitle}</span>}
+                            <Icon name="chevron" class="chip__chev" />
+                          </summary>
+                          <div class="fold__tabyin">
+                            <Tabyin blocks={tabyin} surah={meta.n} locale={locale} localPost={localPost} kicker={false} />
+                          </div>
+                        </details>
+                      )}
+                      {v.post && (
+                        <a class="ayah__src" href={`https://t.me/hamidhossaini/${v.post}`} rel="noopener" target="_blank" dir={isRtl(locale) ? 'rtl' : 'ltr'}>
+                          {s.quran.proposedIn} #{plain(locale, v.post)}{v.date && ` · ${date(locale, v.date, 'short')}`}
+                        </a>
+                      )}
+                    </div>
                   )}
                 </div>
               ) : (
@@ -175,12 +282,345 @@ const localPost = (id: string) => (noteById.has(id) ? href('fa', `notes/${id}`) 
 </Base>
 
 <script>
-  const form = document.querySelector<HTMLFormElement>('.jump');
-  form?.querySelector('select')?.addEventListener('change', (e) => {
-    location.href = `${form.dataset.base}${(e.target as HTMLSelectElement).value}/`;
-  });
-  const only = document.querySelector<HTMLInputElement>('#only-translated');
-  only?.addEventListener('change', () => document.querySelector('.ayahs')?.classList.toggle('only-tr', only.checked));
+  const nav = document.querySelector<HTMLElement>('.qnav');
+  const band = document.querySelector<HTMLElement>('.qband');
+  const list = document.querySelector<HTMLOListElement>('.ayahs');
+  if (nav && band && list) {
+    const total = Number(nav.dataset.total);
+    const fmt = new Intl.NumberFormat(nav.dataset.intl);
+    const rtl = getComputedStyle(nav).direction === 'rtl';
+    const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const header = document.querySelector<HTMLElement>('.site-header');
+    const rail = nav.querySelector<HTMLElement>('.rail')!;
+    const bubble = rail.querySelector<HTMLElement>('.rail__bubble')!;
+    const bubbleN = bubble.querySelector<HTMLElement>('.rail__bn')!;
+    const bubbleT = bubble.querySelector<HTMLElement>('.rail__bt')!;
+    const input = nav.querySelector<HTMLInputElement>('.count__in')!;
+    const byA = new Map<number, HTMLLIElement>();
+    list.querySelectorAll<HTMLLIElement>(':scope > li').forEach((li) => byA.set(Number(li.dataset.a), li));
+
+    /** Latin digits from Persian/Arabic ones, so "۱۰۴" and "104" both work. */
+    const digits = (s: string) => s.replace(/[۰-۹]/g, (d) => String('۰۱۲۳۴۵۶۷۸۹'.indexOf(d))).replace(/[٠-٩]/g, (d) => String('٠١٢٣٤٥٦٧٨٩'.indexOf(d)));
+
+    // ---------- Offsets: the bar sits under the sticky site header (--header-h) ----------
+    const headerBottom = () => Math.max(0, header?.getBoundingClientRect().bottom ?? 0);
+    const measure = () => document.documentElement.style.setProperty('--qnav-h', `${band.offsetHeight}px`);
+    measure();
+    addEventListener('resize', () => {
+      measure();
+      spy();
+    });
+    /** Where a verse lands when jumped to: just under the header and the bar, once both are stuck. */
+    const line = () => {
+      const h = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--header-h')) || headerBottom();
+      return h + band.offsetHeight + 16;
+    };
+    // The verse being read: the last one whose top has passed a line a little below the bar.
+    const reading = () => line() + Math.min(140, innerHeight * 0.2);
+
+    // The bar gets a shadow once it is stuck.
+    const sentinel = document.createElement('div');
+    sentinel.className = 'qnav__sentinel';
+    band.before(sentinel);
+    const stuck = () => band.classList.toggle('is-stuck', sentinel.getBoundingClientRect().top < band.getBoundingClientRect().top - 1);
+    addEventListener('scroll', stuck, { passive: true });
+    stuck();
+
+    // ---------- Current verse ----------
+    let current = 0;
+    let holding = false; // while dragging or typing, the page follows the rail, not the reverse
+    const visible = () => [...byA.values()].filter((li) => li.offsetParent !== null);
+
+    const show = (a: number) => {
+      rail.style.setProperty('--p', String((a - 0.5) / total));
+      rail.setAttribute('aria-valuenow', String(a));
+      rail.setAttribute('aria-valuetext', fmt.format(a));
+      if (document.activeElement !== input) input.value = fmt.format(a);
+    };
+    const setCurrent = (a: number) => {
+      if (a === current) return;
+      byA.get(current)?.classList.remove('is-current');
+      current = a;
+      byA.get(a)?.classList.add('is-current');
+      show(a);
+    };
+
+    const spy = () => {
+      if (holding) return;
+      const items = visible();
+      if (!items.length) return;
+      if (innerHeight + scrollY >= document.documentElement.scrollHeight - 4) return setCurrent(Number(items.at(-1)!.dataset.a));
+      const y = reading();
+      let lo = 0;
+      let hi = items.length - 1;
+      let found = 0;
+      while (lo <= hi) {
+        const mid = (lo + hi) >> 1;
+        if (items[mid].getBoundingClientRect().top <= y) {
+          found = mid;
+          lo = mid + 1;
+        } else hi = mid - 1;
+      }
+      setCurrent(Number(items[found].dataset.a));
+    };
+    let ticking = false;
+    addEventListener(
+      'scroll',
+      () => {
+        if (ticking) return;
+        ticking = true;
+        requestAnimationFrame(() => {
+          ticking = false;
+          spy();
+        });
+      },
+      { passive: true },
+    );
+
+    /** The verse itself, or the nearest shown one when "translated only" hides it. */
+    const target = (a: number) => {
+      const li = byA.get(a);
+      if (li && li.offsetParent !== null) return li;
+      return visible().reduce<HTMLLIElement | undefined>(
+        (best, el) => (!best || Math.abs(Number(el.dataset.a) - a) < Math.abs(Number(best.dataset.a) - a) ? el : best),
+        undefined,
+      );
+    };
+    const go = (a: number, smooth: boolean) => {
+      const li = target(Math.min(total, Math.max(1, a)));
+      if (!li) return;
+      const y = li.getBoundingClientRect().top + scrollY - line() + 8;
+      // Glide to nearby verses; a long smooth scroll only makes the reader wait, so far ones are reached at once.
+      const near = Math.abs(y - scrollY) < innerHeight * 3;
+      scrollTo({ top: y, behavior: smooth && near && !reduce ? 'smooth' : 'auto' });
+      setCurrent(Number(li.dataset.a));
+    };
+    const arrive = (a: number) => {
+      const li = target(a);
+      if (!li) return;
+      history.replaceState(null, '', `#a${li.dataset.a}`);
+      li.classList.remove('is-arrived');
+      void li.offsetWidth;
+      li.classList.add('is-arrived');
+    };
+
+    // ---------- The rail: press, slide, release ----------
+    const at = (x: number) => {
+      const r = rail.getBoundingClientRect();
+      const f = Math.min(0.9999, Math.max(0, (rtl ? r.right - x : x - r.left) / r.width));
+      return Math.floor(f * total) + 1;
+    };
+    const preview = (a: number) => {
+      const li = byA.get(a);
+      bubbleN.textContent = fmt.format(a);
+      const text = (li?.querySelector('.ayah__text') ?? li?.querySelector('.ayah__ar'))?.textContent?.trim() ?? '';
+      bubbleT.textContent = text.length > 90 ? `${text.slice(0, 90).trim()}…` : text;
+      bubble.classList.toggle('is-ar', !li?.querySelector('.ayah__text'));
+      // Centre the bubble on the verse's slot, kept inside the window.
+      const r = rail.getBoundingClientRect();
+      const f = (a - 0.5) / total;
+      const x = r.left + (rtl ? r.width * (1 - f) : r.width * f);
+      const w = bubble.offsetWidth;
+      const edge = 8;
+      const left = Math.min(Math.max(x - w / 2, edge), document.documentElement.clientWidth - w - edge);
+      bubble.style.left = `${left - r.left}px`;
+      bubble.classList.add('is-on');
+    };
+    let hideT = 0;
+    const hide = (ms = 0) => {
+      clearTimeout(hideT);
+      hideT = window.setTimeout(() => bubble.classList.remove('is-on'), ms);
+    };
+
+    let dragA = 0;
+    rail.addEventListener('pointerdown', (e) => {
+      if (e.button > 0) return;
+      e.preventDefault();
+      rail.setPointerCapture(e.pointerId);
+      rail.focus({ preventScroll: true });
+      holding = true;
+      rail.classList.add('is-dragging');
+      dragA = at(e.clientX);
+      clearTimeout(hideT);
+      preview(dragA);
+      go(dragA, false);
+    });
+    rail.addEventListener('pointermove', (e) => {
+      const a = at(e.clientX);
+      if (rail.hasPointerCapture(e.pointerId)) {
+        if (a === dragA) return;
+        dragA = a;
+        preview(a);
+        go(a, false);
+      } else if (e.pointerType === 'mouse') {
+        clearTimeout(hideT);
+        preview(a);
+      }
+    });
+    const release = (e: PointerEvent) => {
+      if (!rail.hasPointerCapture(e.pointerId)) return;
+      rail.releasePointerCapture(e.pointerId);
+      rail.classList.remove('is-dragging');
+      holding = false;
+      arrive(dragA);
+      hide(700);
+    };
+    rail.addEventListener('pointerup', release);
+    rail.addEventListener('pointercancel', release);
+    rail.addEventListener('pointerleave', (e) => {
+      if (!rail.hasPointerCapture(e.pointerId)) hide(150);
+    });
+
+    // Keyboard: arrows step a verse (following the reading direction), Page keys ten, Home/End the ends.
+    rail.addEventListener('keydown', (e) => {
+      const step = { ArrowRight: rtl ? -1 : 1, ArrowLeft: rtl ? 1 : -1, ArrowUp: -1, ArrowDown: 1, PageUp: -10, PageDown: 10 }[e.key];
+      let a: number | undefined;
+      if (step) a = current + step;
+      else if (e.key === 'Home') a = 1;
+      else if (e.key === 'End') a = total;
+      if (a === undefined) return;
+      e.preventDefault();
+      a = Math.min(total, Math.max(1, a));
+      preview(a);
+      go(a, true);
+      arrive(a);
+      hide(900);
+    });
+    rail.addEventListener('blur', () => hide());
+
+    // ---------- Typing a verse number ----------
+    input.addEventListener('focus', () => {
+      input.value = '';
+    });
+    input.addEventListener('input', () => {
+      const a = Number(digits(input.value).replace(/\D/g, ''));
+      if (a >= 1 && a <= total) preview(a);
+      else hide();
+    });
+    input.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape') return input.blur();
+      if (e.key !== 'Enter') return;
+      e.preventDefault();
+      const a = Number(digits(input.value).replace(/\D/g, ''));
+      if (a >= 1 && a <= total) {
+        go(a, true);
+        arrive(a);
+      }
+      input.blur();
+    });
+    input.addEventListener('blur', () => {
+      hide(300);
+      input.value = fmt.format(current || 1);
+    });
+
+    // ---------- Surah picker ----------
+    const picker = nav.querySelector<HTMLDetailsElement>('.picker')!;
+    const q = picker.querySelector<HTMLInputElement>('.picker__q')!;
+    const goLink = picker.querySelector<HTMLAnchorElement>('.picker__go')!;
+    const empty = picker.querySelector<HTMLElement>('.picker__empty')!;
+    const items = [...picker.querySelectorAll<HTMLLIElement>('.picker__list li')];
+    const fold = (s: string) =>
+      digits(s)
+        .toLowerCase()
+        .replace(/[ً-ٰٟۖ-ۭـ]/g, '')
+        .replace(/[يى]/g, 'ی')
+        .replace(/ك/g, 'ک')
+        .replace(/ة/g, 'ه')
+        .replace(/[أإآٱ]/g, 'ا')
+        .replace(/[‌\-'‘’`]/g, '')
+        .replace(/\s+/g, ' ')
+        .trim();
+    const keys = items.map((li) => fold(li.dataset.key!));
+    const base = (picker.querySelector<HTMLAnchorElement>('.pick')!.getAttribute('href') ?? '').replace(/\d+\/$/, '');
+
+    const filter = () => {
+      const raw = fold(q.value);
+      // "2:255", "2 255" or "بقره 255": a surah and a verse.
+      const pair = raw.match(/^(.*?)[\s:.\/،,-]*?(\d{1,3})$/);
+      let shown = 0;
+      let firstShown: HTMLLIElement | undefined;
+      const words = raw.split(' ').filter(Boolean);
+      items.forEach((li, i) => {
+        const ok = !raw || words.every((w) => (/^\d+$/.test(w) ? li.dataset.n === w || (words.length === 1 && li.dataset.n!.startsWith(w)) : keys[i].includes(w)));
+        li.hidden = !ok;
+        if (ok) {
+          shown++;
+          firstShown ??= li;
+        }
+      });
+      let jump: { li: HTMLLIElement; a: number } | undefined;
+      if (pair && pair[1].trim()) {
+        const head = pair[1].trim();
+        const a = Number(pair[2]);
+        const li = /^\d+$/.test(head) ? items.find((x) => x.dataset.n === head) : items.find((x, i) => head.split(' ').every((w) => keys[i].includes(w)));
+        if (li && a >= 1 && a <= Number(li.dataset.ayahs)) {
+          jump = { li, a };
+          if (li.hidden) {
+            li.hidden = false;
+            shown++;
+          }
+          items.forEach((x) => (x.hidden = x !== li && x.hidden));
+        }
+      }
+      if (jump) {
+        goLink.hidden = false;
+        goLink.href = `${base}${jump.li.dataset.n}/#a${jump.a}`;
+        goLink.textContent = goLink.dataset.tpl!.replace('{s}', jump.li.dataset.name!).replace('{a}', fmt.format(jump.a));
+      } else goLink.hidden = true;
+      empty.hidden = shown > 0 || !!jump;
+      return jump ? goLink : firstShown?.querySelector('a');
+    };
+    q.addEventListener('input', filter);
+
+    const links = () => [goLink, ...items.filter((li) => !li.hidden).map((li) => li.querySelector('a')!)].filter((a) => !a.hidden);
+    picker.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape') {
+        picker.open = false;
+        picker.querySelector('summary')!.focus();
+        return;
+      }
+      if (e.target === q && e.key === 'Enter') {
+        e.preventDefault();
+        const first = filter();
+        if (first) location.href = first.href;
+        return;
+      }
+      if (e.key !== 'ArrowDown' && e.key !== 'ArrowUp') return;
+      const all = links();
+      if (!all.length) return;
+      e.preventDefault();
+      const i = all.indexOf(document.activeElement as HTMLAnchorElement);
+      if (e.key === 'ArrowDown') (i < 0 ? all[0] : all[Math.min(all.length - 1, i + 1)]).focus();
+      else if (i <= 0) q.focus();
+      else all[i - 1].focus();
+    });
+    picker.addEventListener('toggle', () => {
+      if (!picker.open) return;
+      q.value = '';
+      filter();
+      const cur = picker.querySelector<HTMLElement>('[aria-current="page"]');
+      const listEl = picker.querySelector<HTMLElement>('.picker__list')!;
+      if (cur) listEl.scrollTop = cur.offsetTop - listEl.clientHeight / 2 + cur.offsetHeight / 2;
+      if (matchMedia('(pointer: fine)').matches) q.focus({ preventScroll: true });
+    });
+    document.addEventListener('pointerdown', (e) => {
+      if (picker.open && !picker.contains(e.target as Node)) picker.open = false;
+    });
+
+    // ---------- "Translated verses only" ----------
+    const only = document.querySelector<HTMLInputElement>('#only-translated');
+    only?.addEventListener('change', () => {
+      list.classList.toggle('only-tr', only.checked);
+      spy();
+    });
+
+    // Opening or closing a note changes the layout under the reader.
+    list.addEventListener('toggle', () => spy(), true);
+
+    const fromHash = Number(location.hash.match(/^#a(\d+)$/)?.[1]);
+    if (fromHash) setCurrent(fromHash);
+    spy();
+  }
 </script>
 
 <style>
@@ -196,8 +636,7 @@ const localPost = (id: string) => (noteById.has(id) ? href('fa', `notes/${id}`) 
   .surah__head {
     display: grid;
     gap: var(--space-3);
-    padding-block-end: var(--space-5);
-    border-block-end: 1px solid var(--rule);
+    padding-block-end: var(--space-6);
   }
   .surah__ar {
     font-family: var(--font-quran);
@@ -212,23 +651,9 @@ const localPost = (id: string) => (noteById.has(id) ? href('fa', `notes/${id}`) 
     color: var(--ink-2);
     font-size: var(--step--1);
   }
-  .surah__tools {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: var(--space-3) var(--space-5);
-    margin-block-start: var(--space-2);
-  }
-  .jump select {
-    padding: 0.4em 0.6em;
-    border: 1px solid var(--rule-strong);
-    border-radius: var(--radius);
-    background: var(--paper);
-    font-size: var(--step--1);
-    max-width: 16rem;
-  }
   .only {
     display: inline-flex;
+    width: fit-content;
     gap: var(--space-2);
     align-items: center;
     font-size: var(--step--1);
@@ -238,9 +663,401 @@ const localPost = (id: string) => (noteById.has(id) ? href('fa', `notes/${id}`) 
   .only input {
     accent-color: var(--accent);
   }
+
+  /* ---------- Navigator ---------- */
+  .qband {
+    position: sticky;
+    inset-block-start: var(--header-h);
+    z-index: 30;
+    background: color-mix(in srgb, var(--paper) 88%, transparent);
+    -webkit-backdrop-filter: blur(10px) saturate(1.2);
+    backdrop-filter: blur(10px) saturate(1.2);
+    border-block: 1px solid var(--rule);
+    transition: box-shadow 0.2s;
+  }
+  .qband.is-stuck {
+    border-block-start-color: transparent;
+    box-shadow: 0 8px 24px -16px rgb(0 0 0 / 0.35);
+  }
+  .qnav {
+    display: grid;
+    grid-template-columns: auto 1fr auto;
+    align-items: center;
+    gap: var(--space-4);
+    padding-block: var(--space-3);
+  }
+  :global(.qnav__sentinel) {
+    height: 1px;
+    margin-block-end: -1px;
+  }
+
+  /* Surah button and picker */
+  .picker {
+    position: relative;
+  }
+  .picker__btn {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-2);
+    padding: 0.3rem 0.7rem 0.3rem 0.35rem;
+    border: 1px solid var(--rule-strong);
+    border-radius: 999px;
+    background: var(--paper);
+    cursor: pointer;
+    list-style: none;
+    user-select: none;
+    font-weight: 600;
+    max-width: 14rem;
+    transition: border-color 0.15s;
+  }
+  :root[dir='rtl'] .picker__btn {
+    padding: 0.3rem 0.35rem 0.3rem 0.7rem;
+  }
+  .picker__btn::-webkit-details-marker {
+    display: none;
+  }
+  .picker__btn:hover,
+  .picker[open] .picker__btn {
+    border-color: var(--accent);
+  }
+  .picker__n {
+    display: grid;
+    place-items: center;
+    min-width: 1.75rem;
+    height: 1.75rem;
+    padding-inline: 0.3rem;
+    border-radius: 999px;
+    background: var(--accent);
+    color: var(--paper);
+    font-size: 0.8rem;
+    font-weight: 700;
+  }
+  .picker__name {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .picker__btn :global(.picker__chev) {
+    width: 0.9rem;
+    height: 0.9rem;
+    flex: none;
+    color: var(--ink-3);
+    rotate: 90deg;
+    transition: rotate 0.2s;
+  }
+  .picker[open] .picker__btn :global(.picker__chev) {
+    rotate: -90deg;
+  }
+  .picker__panel {
+    position: absolute;
+    inset-block-start: calc(100% + var(--space-3));
+    inset-inline-start: 0;
+    z-index: 5;
+    width: min(42rem, calc(100vw - 2 * var(--gutter)));
+    display: grid;
+    grid-template-rows: auto auto 1fr;
+    max-height: min(70vh, 34rem);
+    background: var(--paper);
+    border: 1px solid var(--rule-strong);
+    border-radius: 6px;
+    box-shadow:
+      0 1px 2px rgb(0 0 0 / 0.06),
+      0 18px 48px -12px rgb(0 0 0 / 0.28);
+    overflow: hidden;
+    animation: drop 0.16s ease-out;
+  }
+  @keyframes drop {
+    from {
+      opacity: 0;
+      translate: 0 -6px;
+    }
+  }
+  .picker__search {
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
+    padding: var(--space-3) var(--space-4);
+    border-block-end: 1px solid var(--rule);
+    color: var(--ink-3);
+  }
+  .picker__search :global(svg) {
+    width: 1.1rem;
+    height: 1.1rem;
+    flex: none;
+  }
+  .picker__q {
+    flex: 1;
+    min-width: 0;
+    border: 0;
+    background: none;
+    font: inherit;
+    font-size: var(--step-0);
+    color: var(--ink);
+    outline: none;
+  }
+  .picker__q::placeholder {
+    color: var(--ink-3);
+  }
+  .picker__go {
+    display: block;
+    margin: var(--space-3) var(--space-3) 0;
+    padding: var(--space-3) var(--space-4);
+    border-radius: 4px;
+    background: var(--accent);
+    color: var(--paper);
+    font-weight: 600;
+    text-decoration: none;
+  }
+  .picker__go[hidden] {
+    display: none;
+  }
+  .picker__go:focus-visible {
+    outline: 2px solid var(--ink);
+    outline-offset: 2px;
+  }
+  .picker__list {
+    list-style: none;
+    margin: 0;
+    padding: var(--space-2);
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(12.5rem, 1fr));
+    align-content: start;
+    gap: 2px;
+  }
+  .picker__list li[hidden] {
+    display: none;
+  }
+  .pick {
+    display: grid;
+    grid-template-columns: auto 1fr auto;
+    grid-template-areas:
+      'n name ar'
+      'n meta meta'
+      'n bar bar';
+    column-gap: var(--space-3);
+    row-gap: 2px;
+    align-items: center;
+    padding: var(--space-2) var(--space-3);
+    border-radius: 4px;
+    color: var(--ink);
+    text-decoration: none;
+  }
+  .pick:hover,
+  .pick:focus-visible {
+    background: var(--paper-2);
+    outline: none;
+  }
+  .pick[aria-current='page'] {
+    background: var(--accent-wash);
+  }
+  .pick__n {
+    grid-area: n;
+    display: grid;
+    place-items: center;
+    width: 2rem;
+    height: 2rem;
+    border: 1px solid var(--rule-strong);
+    border-radius: 999px;
+    font-size: 0.78rem;
+    color: var(--ink-2);
+  }
+  .pick[aria-current='page'] .pick__n {
+    border-color: var(--accent);
+    background: var(--accent);
+    color: var(--paper);
+  }
+  .pick__name {
+    grid-area: name;
+    font-weight: 600;
+  }
+  .pick__ar {
+    grid-area: ar;
+    font-family: var(--font-quran);
+    font-size: 1.05rem;
+    line-height: 1.4;
+    color: var(--accent);
+  }
+  .pick__meta {
+    grid-area: meta;
+    font-size: 0.75rem;
+    color: var(--ink-3);
+  }
+  .pick__bar {
+    grid-area: bar;
+    height: 2px;
+    margin-block-start: 3px;
+    border-radius: 2px;
+    background: linear-gradient(to var(--end), color-mix(in srgb, var(--accent) 55%, transparent) calc(var(--d) * 100%), var(--fill-empty) 0);
+  }
+  .picker__empty {
+    padding: var(--space-5);
+    text-align: center;
+    color: var(--ink-3);
+  }
+
+  /* Verse rail */
+  .rail {
+    --track: 6px;
+    position: relative;
+    height: 2.25rem;
+    display: flex;
+    align-items: center;
+    cursor: pointer;
+    touch-action: none;
+    outline: none;
+    user-select: none;
+    -webkit-user-select: none;
+  }
+  .rail__track {
+    position: relative;
+    flex: 1;
+    height: var(--track);
+    border-radius: 999px;
+    background: var(--fill-empty);
+    overflow: hidden;
+  }
+  .rail__run {
+    position: absolute;
+    inset-block: 0;
+    background: color-mix(in srgb, var(--accent) 28%, var(--fill-empty));
+  }
+  .rail__fill {
+    position: absolute;
+    inset-block: 0;
+    inset-inline-start: 0;
+    width: calc(var(--p) * 100%);
+    background: var(--accent);
+    border-radius: 999px;
+    opacity: 0.9;
+  }
+  .rail__tick {
+    position: absolute;
+    inset-block: 0;
+    width: 1px;
+    background: var(--paper);
+    opacity: 0.55;
+  }
+  .rail__tick--major {
+    width: 2px;
+    opacity: 0.9;
+  }
+  .rail__mark {
+    position: absolute;
+    inset-block-start: calc(50% - var(--track) / 2 - 7px);
+    width: 5px;
+    height: 5px;
+    margin-inline-start: -2.5px;
+    border-radius: 999px;
+    background: var(--accent);
+    pointer-events: none;
+  }
+  .rail__thumb {
+    position: absolute;
+    inset-block-start: 50%;
+    inset-inline-start: calc(var(--p) * 100%);
+    width: 16px;
+    height: 16px;
+    margin-block-start: -8px;
+    margin-inline-start: -8px;
+    border-radius: 999px;
+    background: var(--paper);
+    border: 2px solid var(--accent);
+    box-shadow: 0 1px 4px rgb(0 0 0 / 0.25);
+    transition:
+      scale 0.15s,
+      inset-inline-start 0.12s ease-out;
+    pointer-events: none;
+  }
+  .rail.is-dragging .rail__thumb {
+    scale: 1.3;
+    transition: scale 0.15s;
+  }
+  .rail:focus-visible .rail__thumb {
+    outline: 2px solid var(--focus);
+    outline-offset: 3px;
+  }
+  .rail:hover .rail__track {
+    box-shadow: 0 0 0 1px var(--rule-strong);
+  }
+  .rail__bubble {
+    position: absolute;
+    inset-block-start: calc(100% + 8px);
+    left: 0;
+    z-index: 4;
+    width: max-content;
+    max-width: min(20rem, calc(100vw - 16px));
+    display: grid;
+    gap: 2px;
+    padding: var(--space-2) var(--space-3);
+    border-radius: 6px;
+    background: var(--ink);
+    color: var(--paper);
+    box-shadow: 0 10px 30px -8px rgb(0 0 0 / 0.4);
+    opacity: 0;
+    translate: 0 -4px;
+    pointer-events: none;
+    transition:
+      opacity 0.15s,
+      translate 0.15s;
+  }
+  .rail__bubble.is-on {
+    opacity: 1;
+    translate: 0 0;
+  }
+  .rail__bn {
+    font-size: var(--step-1);
+    line-height: 1.2;
+  }
+  .rail__bt {
+    font-size: 0.8rem;
+    line-height: 1.7;
+    opacity: 0.85;
+  }
+  .rail__bubble.is-ar .rail__bt {
+    font-family: var(--font-quran);
+    font-size: 1rem;
+  }
+
+  /* Verse counter, also a field to type a verse number */
+  .count {
+    display: inline-flex;
+    align-items: baseline;
+    gap: 0.25rem;
+    padding: 0.25rem 0.6rem;
+    border: 1px solid transparent;
+    border-radius: 999px;
+    color: var(--ink-3);
+    font-size: var(--step--1);
+    cursor: text;
+    transition: border-color 0.15s;
+  }
+  .count:hover,
+  .count:focus-within {
+    border-color: var(--rule-strong);
+    background: var(--paper);
+  }
+  .count__in {
+    width: 3ch;
+    border: 0;
+    padding: 0;
+    background: none;
+    font: inherit;
+    font-size: var(--step-0);
+    font-weight: 700;
+    color: var(--ink);
+    text-align: center;
+    outline: none;
+  }
+  .count:focus-within .count__in {
+    color: var(--accent);
+  }
+
+  /* ---------- Verses ---------- */
   .basmala {
     text-align: center;
-    padding-block: var(--space-5);
+    padding-block: var(--space-6) var(--space-3);
     color: var(--ink-2);
   }
   .ayahs {
@@ -249,73 +1066,62 @@ const localPost = (id: string) => (noteById.has(id) ? href('fa', `notes/${id}`) 
   }
   .ayah {
     display: grid;
-    grid-template-columns: 2.5rem 1fr;
-    gap: var(--space-2) var(--space-4);
-    padding-block: var(--space-5);
+    grid-template-columns: 4.75rem 1fr;
+    gap: var(--space-2) var(--space-3);
+    padding-block: var(--space-6);
     border-block-end: 1px solid var(--rule);
-    scroll-margin-block-start: var(--space-5);
+    scroll-margin-block-start: calc(var(--qnav-h, 4rem) + var(--space-3));
   }
-  .ayah:target {
-    background: linear-gradient(to right, var(--accent-wash), transparent 70%);
+  .ayah:last-child {
+    border-block-end: 0;
   }
-  :root[dir='rtl'] .ayah:target {
-    background: linear-gradient(to left, var(--accent-wash), transparent 70%);
+  .ayah.is-arrived {
+    animation: arrive 1.6s ease-out;
   }
+  @keyframes arrive {
+    0%,
+    30% {
+      background: var(--accent-wash);
+      box-shadow: 0 0 0 var(--space-4) var(--accent-wash);
+    }
+    100% {
+      background: transparent;
+      box-shadow: 0 0 0 var(--space-4) transparent;
+    }
+  }
+  /* The verse's number, in the Quranic ornament ﴿…﴾, opens the verse. */
   .ayah__n {
     grid-row: span 2;
     justify-self: center;
     align-self: start;
-    margin-block-start: 0.6rem;
-    font-size: var(--step--1);
-    color: var(--ink-3);
+    margin-block-start: 0.35rem;
+    font-family: var(--font-quran);
+    font-size: 1.35rem;
+    line-height: 2;
+    white-space: nowrap;
+    color: var(--accent);
     text-decoration: none;
+    transition: color 0.2s;
   }
   .ayah__n:hover {
-    color: var(--accent);
+    color: var(--accent-ink);
+  }
+  .ayah--none .ayah__n {
+    color: var(--ink-3);
   }
   .ayah__ar {
-    font-size: 1.65rem;
-    line-height: 2.3;
+    font-size: 1.7rem;
+    line-height: 2.35;
   }
-  .ayah__end {
-    color: var(--accent);
-    font-size: 0.85em;
-  }
-  a.ayah__end {
-    text-decoration: none;
-    border-radius: var(--radius);
-  }
-  a.ayah__end:hover {
-    color: var(--accent-ink);
-    background: var(--accent-wash);
-  }
-  .ayah__tr {
+  .ayah__body {
     display: grid;
-    gap: var(--space-2);
-    font-size: 1.0625rem;
-    line-height: 2;
+    gap: var(--space-3);
+  }
+  .ayah__text {
+    font-size: 1.125rem;
+    line-height: 2.05;
     color: var(--ink);
-  }
-  .ayah__notes summary {
-    cursor: pointer;
-    font-size: var(--step--1);
-    color: var(--accent);
-    width: fit-content;
-  }
-  .ayah__notes ul {
-    margin-block-start: var(--space-2);
-    padding-inline-start: var(--space-5);
-    color: var(--ink-2);
-    font-size: 0.9375rem;
-    display: grid;
-    gap: var(--space-2);
-  }
-  .ayah__src {
-    width: fit-content;
-    text-decoration: none;
-  }
-  .ayah__src:hover {
-    color: var(--accent);
+    text-wrap: pretty;
   }
   .ayah--none .ayah__ar {
     color: var(--ink-2);
@@ -326,11 +1132,143 @@ const localPost = (id: string) => (noteById.has(id) ? href('fa', `notes/${id}`) 
   .only-tr .ayah--none {
     display: none;
   }
+
+  /* Chips that open the notes and the تبیین; an open one spans the row. */
+  .ayah__foot {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-2) var(--space-3);
+  }
+  .fold[open] {
+    flex-basis: 100%;
+  }
+  .chip {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-2);
+    max-width: 100%;
+    padding: 0.3rem 0.8rem;
+    border: 1px solid var(--rule-strong);
+    border-radius: 999px;
+    font-size: var(--step--1);
+    color: var(--ink-2);
+    cursor: pointer;
+    list-style: none;
+    user-select: none;
+    transition:
+      border-color 0.15s,
+      color 0.15s,
+      background 0.15s;
+  }
+  .chip::-webkit-details-marker {
+    display: none;
+  }
+  .chip:hover,
+  .fold[open] > .chip {
+    border-color: var(--accent);
+    color: var(--accent);
+  }
+  .chip__count {
+    display: grid;
+    place-items: center;
+    min-width: 1.35rem;
+    height: 1.35rem;
+    padding-inline: 0.3rem;
+    border-radius: 999px;
+    background: var(--paper-2);
+    font-size: 0.75rem;
+    color: var(--ink-2);
+  }
+  .chip :global(.chip__chev) {
+    width: 0.8rem;
+    height: 0.8rem;
+    flex: none;
+    rotate: 90deg;
+    transition: rotate 0.2s;
+  }
+  .fold[open] > .chip :global(.chip__chev) {
+    rotate: -90deg;
+  }
+  .chip--tabyin {
+    border-color: transparent;
+    background: var(--accent-wash);
+    color: var(--accent-ink);
+    font-weight: 600;
+  }
+  .chip--tabyin:hover,
+  .fold[open] > .chip--tabyin {
+    border-color: var(--accent);
+    color: var(--accent-ink);
+  }
+  .chip :global(.chip__icon) {
+    width: 1rem;
+    height: 1rem;
+    flex: none;
+  }
+  .chip__title {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    font-weight: 400;
+    max-width: 22rem;
+  }
+  .chip__title::before {
+    content: '·';
+    margin-inline-end: var(--space-2);
+    opacity: 0.6;
+  }
+  .fold__notes {
+    margin-block-start: var(--space-3);
+    padding: var(--space-4) var(--space-5);
+    padding-inline-start: calc(var(--space-5) + 1.2em);
+    background: var(--paper-2);
+    border-radius: var(--radius);
+    color: var(--ink-2);
+    font-size: 0.9625rem;
+    line-height: 1.95;
+    display: grid;
+    gap: var(--space-3);
+    animation: open 0.2s ease-out;
+  }
+  .fold__notes {
+    list-style-type: persian;
+  }
+  .fold__notes li::marker {
+    color: var(--accent);
+    font-weight: 700;
+  }
+  .fold__notes :global(a) {
+    color: var(--accent);
+  }
+  .fold__tabyin {
+    margin-block-start: var(--space-3);
+    animation: open 0.2s ease-out;
+  }
+  @keyframes open {
+    from {
+      opacity: 0;
+      translate: 0 -4px;
+    }
+  }
+  .ayah__src {
+    margin-inline-start: auto;
+    font-size: 0.8rem;
+    color: var(--ink-3);
+    text-decoration: none;
+  }
+  .ayah__src:hover {
+    color: var(--accent);
+  }
+
   .surah__nav {
     display: grid;
     grid-template-columns: 1fr 1fr;
     gap: var(--space-5);
     margin-block-start: var(--space-6);
+    padding-block-start: var(--space-5);
+    border-block-start: 1px solid var(--rule);
   }
   .surah__nav a {
     display: grid;
@@ -350,13 +1288,47 @@ const localPost = (id: string) => (noteById.has(id) ? href('fa', `notes/${id}`) 
     width: 1rem;
     height: 1rem;
   }
+  @media (prefers-reduced-motion: reduce) {
+    .ayah.is-arrived,
+    .fold__notes,
+    .fold__tabyin,
+    .picker__panel {
+      animation: none;
+    }
+  }
+  @media (max-width: 40rem) {
+    .qnav {
+      gap: var(--space-3);
+    }
+    .picker__btn {
+      max-width: 8.5rem;
+    }
+    .count__of {
+      display: none;
+    }
+    .picker__list {
+      grid-template-columns: 1fr;
+    }
+    .ayah__src {
+      margin-inline-start: 0;
+      flex-basis: 100%;
+    }
+  }
   @media (max-width: 30rem) {
     .ayah {
-      grid-template-columns: 1.75rem 1fr;
+      grid-template-columns: 3.4rem 1fr;
       gap: var(--space-2);
     }
+    .ayah__n {
+      font-size: 1.05rem;
+      padding: 0;
+    }
     .ayah__ar {
-      font-size: 1.45rem;
+      font-size: 1.5rem;
+    }
+    .fold__notes {
+      padding-inline: var(--space-4);
+      padding-inline-start: calc(var(--space-4) + 1.2em);
     }
   }
 </style>
