@@ -1,16 +1,37 @@
 {
  "source": "tiktok",
- "updatedAt": "2026-12-10T06:54:33.612Z",
+ "updatedAt": "2026-12-11T00:16:46.049Z",
  "profiles": {
   "main": {
    "name": "Islam De Ce Si Cum?",
    "handle": "@islam.de.ce.si.cum",
    "url": "https://www.tiktok.com/@islam.de.ce.si.cum",
    "description": "Răspunsurile lui Hamid Hosseini la cele mai importante întrebări religioase",
-   "followers": 7625
+   "followers": 7648
   }
  },
  "items": [
+  {
+   "title": "De ce Fecioara Maria poartă mereu capul acoperit în icoane…",
+   "source": "tiktok",
+   "id": "7717720630258306326",
+   "url": "https://www.tiktok.com/@islam.de.ce.si.cum/video/7717720630258306326",
+   "date": "2026-12-10T16:57:45.000Z",
+   "kind": "short",
+   "lang": "ro",
+   "text": "#fyp #românia #emotii",
+   "media": [
+    {
+     "kind": "video",
+     "src": "/media/tiktok/7717720630258306326.webp",
+     "width": 540,
+     "height": 960,
+     "duration": 32
+    }
+   ],
+   "views": 9421,
+   "likes": 621
+  },
   {
    "title": "Care era moștenită că 1 om a primit EA însăși dreptul la…",
    "source": "tiktok",
@@ -29,8 +50,8 @@
      "duration": 34
     }
    ],
-   "views": 1498,
-   "likes": 248
+   "views": 2324,
+   "likes": 327
   },
   {
    "title": "Există 1 femeie care deși nu avea aproape nimic și i-a…",
@@ -50,8 +71,8 @@
      "duration": 34
     }
    ],
-   "views": 7584,
-   "likes": 782
+   "views": 7781,
+   "likes": 795
   },
   {
    "title": "La mulți ani de ziua națională dragi prieteni români am…",
@@ -71,8 +92,8 @@
      "duration": 19
     }
    ],
-   "views": 19200,
-   "likes": 2663
+   "views": 19400,
+   "likes": 2669
   },
   {
    "source": "tiktok",
@@ -91,8 +112,8 @@
      "duration": 8
     }
    ],
-   "views": 16400,
-   "likes": 1090
+   "views": 16600,
+   "likes": 1094
   },
   {
    "title": "De ce bărbații musulmani evită aurul Dar poartă inel de…",
@@ -112,8 +133,8 @@
      "duration": 24
     }
    ],
-   "views": 55700,
-   "likes": 2301
+   "views": 55800,
+   "likes": 2314
   },
   {
    "title": "AI auzit de halal și haram Dar nu știi ce înseamnă e simplu…",
@@ -133,8 +154,8 @@
      "duration": 26
     }
    ],
-   "views": 7209,
-   "likes": 725
+   "views": 7328,
+   "likes": 729
   },
   {
    "source": "tiktok",
@@ -153,8 +174,8 @@
      "duration": 11
     }
    ],
-   "views": 50200,
-   "likes": 2330
+   "views": 50400,
+   "likes": 2333
   },
   {
    "title": "Poate ați văzut și voi imaginile 1 cruce uriașă care se…",
@@ -174,8 +195,8 @@
      "duration": 31
     }
    ],
-   "views": 10800,
-   "likes": 887
+   "views": 10900,
+   "likes": 888
   },
   {
    "source": "tiktok",
@@ -194,8 +215,8 @@
      "duration": 31
     }
    ],
-   "views": 8369,
-   "likes": 678
+   "views": 8415,
+   "likes": 680
   },
   {
    "title": "De ce femeile poartă hijab într-o lume obsedată de aparențe…",
@@ -215,8 +236,8 @@
      "duration": 24
     }
    ],
-   "views": 45700,
-   "likes": 1609
+   "views": 45800,
+   "likes": 1610
   },
   {
    "title": "Pun pariu că nu știai asta despre Fecioara Maria în coran…",
@@ -236,8 +257,8 @@
      "duration": 22
     }
    ],
-   "views": 13200,
-   "likes": 1019
+   "views": 13300,
+   "likes": 1023
   },
   {
    "title": "Că musulmani în România cel mai des sunt întrebat nu te…",
@@ -257,8 +278,8 @@
      "duration": 22
     }
    ],
-   "views": 67300,
-   "likes": 3076
+   "views": 67800,
+   "likes": 3087
   },
   {
    "source": "tiktok",
@@ -277,8 +298,8 @@
      "duration": 23
     }
    ],
-   "views": 7905,
-   "likes": 742,
+   "views": 7942,
+   "likes": 747,
    "title": "E normal să fim diferiți până și oamenii din aceeași familie…"
   },
   {
@@ -298,8 +319,8 @@
      "duration": 22
     }
    ],
-   "views": 7291,
-   "likes": 645
+   "views": 7320,
+   "likes": 646
   },
   {
    "source": "tiktok",
@@ -318,8 +339,8 @@
      "duration": 36
     }
    ],
-   "views": 9225,
-   "likes": 920,
+   "views": 9312,
+   "likes": 928,
    "title": "Există 1 omenescu al orientului hafez este unul dintre cei…"
   },
   {
@@ -339,8 +360,8 @@
      "duration": 19
     }
    ],
-   "views": 20700,
-   "likes": 1464,
+   "views": 20800,
+   "likes": 1466,
    "title": "Știai că Iisus are 2 anume unici în coran pe care niciun alt…"
   },
   {
@@ -361,7 +382,7 @@
     }
    ],
    "views": 15300,
-   "likes": 1347,
+   "likes": 1348,
    "title": "Musulmanii și creștinii au diferențe da și creștinii între…"
   },
   {
@@ -381,8 +402,8 @@
      "duration": 21
     }
    ],
-   "views": 169400,
-   "likes": 8114,
+   "views": 169600,
+   "likes": 8127,
    "title": "Și musulmanii cred în Iisus în coran el este numit mesia…"
   },
   {
@@ -402,8 +423,8 @@
      "duration": 17
     }
    ],
-   "views": 8020,
-   "likes": 860,
+   "views": 8072,
+   "likes": 868,
    "title": "Când auzi allahu Akbar la ce te gândești înseamnă doar atât…"
   },
   {
@@ -424,7 +445,7 @@
     }
    ],
    "views": 15800,
-   "likes": 1502,
+   "likes": 1504,
    "title": "Trebuie să te închizi într-o singură religie coranul spune…"
   },
   {
@@ -445,7 +466,7 @@
     }
    ],
    "views": 60500,
-   "likes": 2175,
+   "likes": 2179,
    "title": "Ciudat nu în coran Iisus face minuni vindeca orbi da viața…"
   },
   {
@@ -486,8 +507,8 @@
      "duration": 24
     }
    ],
-   "views": 28500,
-   "likes": 2441,
+   "views": 28600,
+   "likes": 2443,
    "title": "Poate AI crezut că Islam le spune Ori te faci musulman Ori…"
   },
   {
@@ -612,7 +633,7 @@
      "duration": 77
     }
    ],
-   "views": 7050,
+   "views": 7056,
    "likes": 794,
    "title": "În ultimele sale clipă profetul Muhammad avea lacrimi în…"
   },
@@ -654,7 +675,7 @@
      "duration": 50
     }
    ],
-   "views": 7408,
+   "views": 7411,
    "likes": 884,
    "title": "Locul în care bogăția nu are valoare chiar Bella e orașul în…"
   },
@@ -696,7 +717,7 @@
      "duration": 21
     }
    ],
-   "views": 8913,
+   "views": 8914,
    "likes": 837,
    "title": "Mulți dintre noi se întreabă mai are credință în loc în…"
   },
@@ -759,7 +780,7 @@
      "duration": 28
     }
    ],
-   "views": 9735,
+   "views": 9738,
    "likes": 1370,
    "title": "Sunt Iranian și musulman și locuiesc în România mă numesc…"
   },
@@ -883,7 +904,7 @@
      "duration": 601
     }
    ],
-   "views": 3459,
+   "views": 3460,
    "likes": 232
   },
   {
@@ -943,7 +964,7 @@
      "duration": 429
     }
    ],
-   "views": 1615,
+   "views": 1616,
    "likes": 55
   },
   {
@@ -1783,7 +1804,7 @@
      "duration": 170
     }
    ],
-   "views": 166,
+   "views": 167,
    "likes": 9
   },
   {
@@ -1803,7 +1824,7 @@
      "duration": 92
     }
    ],
-   "views": 385,
+   "views": 386,
    "likes": 23
   }
  ]
