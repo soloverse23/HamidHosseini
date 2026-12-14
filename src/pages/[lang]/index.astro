@@ -6,7 +6,7 @@ import { editionFor, shelfFor } from '../../lib/books';
 import SearchField from '../../components/SearchField.astro';
 import Timeline from '../../components/Timeline.astro';
 import YouTubePlayer from '../../components/YouTubePlayer.astro';
-import { ARTICLES, BOOKS, LECTURES } from '../../data/writings';
+import { BOOKS } from '../../data/writings';
 import { articles as blogArticles } from '../../lib/articles';
 import { LOCALE_META, type Locale } from '../../i18n/locales';
 import { t } from '../../i18n/strings';
@@ -16,7 +16,6 @@ import {
   arabic,
   episodesIn,
   instagram,
-  lectureSessions,
   notes,
   quranFa,
   quranNow,
@@ -47,7 +46,6 @@ const locale = Astro.params.lang as Locale;
 const s = t(locale);
 const u = ui(locale);
 const n = (x: number) => num(locale, x);
-const pad = (i: number) => n(i).padStart(2, locale === 'fa' ? '۰' : locale === 'ar' ? '٠' : '0');
 const dirOf = (lang?: string) => (lang === 'fa' || lang === 'ar' || lang === 'ur' ? 'rtl' : 'ltr');
 const strip = (x: string) => x.replace(/^[^\p{L}\p{N}«(]+/u, '').trim();
 
@@ -124,19 +122,7 @@ const ringDash = ((totalTranslated / 6236) * 2 * Math.PI * 52).toFixed(1);
 const first = timeline(locale)[0];
 const next = timeline(locale)[1];
 
-/* Index of sections */
-const sessionsTotal = LECTURES.reduce((a, l) => a + (lectureSessions[l.id]?.length ?? 0), 0);
-const sections: { key: string; title: string; count?: number; unit?: (n: string) => string; detail: string }[] = [
-  { key: 'writings', title: s.sections.writings.title, count: BOOKS.length + ARTICLES.length + LECTURES.length, detail: s.books.sessions(n(sessionsTotal)) },
-  { key: 'articles', title: s.sections.articles.title, count: blogArticles.length, detail: 'kalaam.ir' },
-  { key: 'quran', title: s.sections.quran.title, count: totalTranslated, unit: s.quran.verses, detail: s.quran.surahsDone(n(surahsDone)) },
-  { key: 'notes', title: s.sections.notes.title, count: notes.length, detail: 'Telegram' },
-  { key: 'videos', title: s.sections.series.title, count: youtube.items.length, unit: s.videosCount, detail: s.episode(n(localeEps[0]?.n ?? 0)) },
-  { key: 'tiktok', title: s.sections.tiktok.title, count: tiktok.items.length, detail: 'TikTok' },
-  { key: 'instagram', title: s.sections.instagram.title, count: instagram.items.length || undefined, detail: 'Instagram' },
-];
-
-/* Phones: the main sections as tiles under the hero (the index below is for wider screens) */
+/* The main sections as tiles under the hero */
 const quick: { key: string; icon: 'book' | 'quote' | 'telegram' | 'youtube' | 'play' | 'file'; title: string; count?: string }[] = [
   { key: 'quran', icon: 'book', title: s.nav.quran, count: s.quran.verses(n(totalTranslated)) },
   { key: 'notes', icon: 'telegram', title: s.sections.notes.title, count: s.posts(n(notes.length)) },
@@ -554,7 +540,7 @@ const jsonLd = [
     </div>
   </section>
 
-  <!-- ============ Beside the timeline on wide screens: channels and sections ============ -->
+  <!-- ============ Beside the timeline on wide screens: the channels ============ -->
   <aside class="rail">
   <section class="channels" aria-labelledby="ch-title">
     <div class="channels__head">
@@ -602,29 +588,6 @@ const jsonLd = [
     </ul>
   </section>
 
-  <!-- ============ Index ============ -->
-  <section class="index" aria-labelledby="idx-title">
-    <div class="block-head">
-      <h2 id="idx-title">{u.sections}</h2>
-    </div>
-    <ol class="idx">
-      {
-        sections.map((sec, i) => (
-          <li>
-            <a href={href(locale, sec.key)}>
-              <span class="idx__no">{pad(i + 1)}</span>
-              <span class="idx__title">{sec.title}</span>
-              <span class="idx__meta">
-                {sec.count !== undefined && <span class="num">{sec.unit ? sec.unit(n(sec.count)) : n(sec.count)}</span>}
-                <span>{sec.detail}</span>
-              </span>
-              <Icon name="arrow" class="idx__arrow flip" />
-            </a>
-          </li>
-        ))
-      }
-    </ol>
-  </section>
   </aside>
   </div>
 </Base>
@@ -1312,62 +1275,6 @@ const jsonLd = [
       padding-inline: 0.6rem;
       white-space: nowrap;
     }
-  }
-
-  /* ---------- Index ---------- */
-  .idx {
-    list-style: none;
-    padding: 0;
-    display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(min(100%, 20rem), 1fr));
-    border-block-start: 1px solid var(--rule);
-  }
-  .idx a {
-    display: grid;
-    grid-template-columns: 3rem 1fr auto;
-    grid-template-areas:
-      'no title arrow'
-      'no meta arrow';
-    gap: 0.1rem var(--space-3);
-    align-items: center;
-    padding: var(--space-4) var(--space-2);
-    border-block-end: 1px solid var(--rule);
-    text-decoration: none;
-  }
-  .idx a:hover {
-    background: var(--paper-2);
-  }
-  .idx__no {
-    grid-area: no;
-    font-family: var(--font-serif);
-    font-size: 1.75rem;
-    color: var(--accent);
-    line-height: 1;
-  }
-  .idx__title {
-    grid-area: title;
-    font-weight: 600;
-  }
-  .idx__meta {
-    grid-area: meta;
-    display: flex;
-    gap: var(--space-2);
-    font-size: 0.8125rem;
-    color: var(--ink-3);
-  }
-  .idx a :global(.idx__arrow) {
-    grid-area: arrow;
-    width: 1rem;
-    height: 1rem;
-    color: var(--ink-3);
-    transition: transform 0.15s;
-  }
-  .idx a:hover :global(.idx__arrow) {
-    color: var(--accent);
-    transform: translateX(3px);
-  }
-  :root[dir='rtl'] .idx a:hover :global(.idx__arrow) {
-    transform: scaleX(-1) translateX(3px);
   }
 
   /* ---------- Books shelf ---------- */
@@ -2814,22 +2721,6 @@ const jsonLd = [
     }
     .rail .ch__main {
       padding: var(--space-2) 0;
-    }
-    .rail .index .block-head {
-      margin-block-end: var(--space-3);
-    }
-    .rail .index .block-head h2 {
-      font-size: 1.125rem;
-    }
-    .rail .idx {
-      grid-template-columns: minmax(0, 1fr);
-    }
-    .rail .idx a {
-      grid-template-columns: 2.25rem 1fr auto;
-      padding: var(--space-3) var(--space-1);
-    }
-    .rail .idx__no {
-      font-size: 1.25rem;
     }
   }
 

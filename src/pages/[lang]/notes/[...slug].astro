@@ -141,7 +141,7 @@ const pageTitle = repeated ? `${postTitle}، ${date(locale, props.item.date)}` :
               </figcaption>
               <ol class="year__bars" aria-hidden="true">
                 {months.map((m, i) => (
-                  <li class:list={{ 'is-peak': m === monthMax, 'is-now': i === 11 }} style={`--h:${Math.max(4, (m / monthMax) * 100).toFixed(1)}%`} title={num(locale, m)}>
+                  <li class:list={{ 'is-peak': m === monthMax, 'is-now': i === 11 }} style={`--f:${Math.max(0.04, m / monthMax).toFixed(3)}`} title={num(locale, m)}>
                     <span class="year__n num">{m > 0 ? num(locale, m) : ''}</span>
                   </li>
                 ))}
@@ -316,13 +316,16 @@ const pageTitle = repeated ? `${postTitle}، ${date(locale, props.item.date)}` :
     grid-template-columns: repeat(12, minmax(0, 1fr));
     align-items: end;
     gap: 6px;
-    height: 9.5rem;
+    --bar-h: 9.5rem;
+    height: var(--bar-h);
     border-block-end: 1px solid rgb(247 243 236 / 0.18);
   }
   /* Oldest at the reading start, newest at the end, in either direction. */
   .year__bars li {
     position: relative;
-    height: var(--h);
+    /* A length, not a percentage of the grid row, which some browsers
+       leave unresolved and the bars collapse. */
+    height: calc(var(--bar-h) * var(--f));
     border-radius: 5px 5px 0 0;
     background: rgb(247 243 236 / 0.22);
     transition: background 0.2s;
@@ -352,7 +355,7 @@ const pageTitle = repeated ? `${postTitle}، ${date(locale, props.item.date)}` :
   }
   @media (max-width: 52rem) {
     .year__bars {
-      height: 6.5rem;
+      --bar-h: 6.5rem;
       gap: 4px;
     }
   }
