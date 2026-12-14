@@ -123,13 +123,14 @@ const first = timeline(locale)[0];
 const next = timeline(locale)[1];
 
 /* The main sections as tiles under the hero */
-const quick: { key: string; icon: 'book' | 'quran' | 'quote' | 'telegram' | 'youtube' | 'play' | 'file'; title: string; count?: string }[] = [
+// One line icon each, so the row reads as one set (no solid brand marks here).
+const quick: { key: string; icon: 'quran' | 'send' | 'video' | 'shorts' | 'file' | 'article'; title: string; count?: string }[] = [
   { key: 'quran', icon: 'quran', title: s.nav.quran, count: s.quran.verses(n(totalTranslated)) },
-  { key: 'notes', icon: 'telegram', title: s.sections.notes.title, count: s.posts(n(notes.length)) },
-  { key: 'videos', icon: 'youtube', title: s.sections.series.title, count: s.videosCount(n(youtube.items.length)) },
-  { key: 'shorts', icon: 'play', title: s.nav.shorts, count: s.videosCount(n(tiktok.items.length + instagram.items.length + shorts.length)) },
+  { key: 'notes', icon: 'send', title: s.sections.notes.title, count: s.posts(n(notes.length)) },
+  { key: 'videos', icon: 'video', title: s.sections.series.title, count: s.videosCount(n(youtube.items.length)) },
+  { key: 'shorts', icon: 'shorts', title: s.nav.shorts, count: s.videosCount(n(tiktok.items.length + instagram.items.length + shorts.length)) },
   { key: 'writings', icon: 'file', title: s.sections.writings.title, count: u.countBooks(n(BOOKS.length)) },
-  { key: 'articles', icon: 'quote', title: s.sections.articles.title, count: s.articles.count(n(blogArticles.length)) },
+  { key: 'articles', icon: 'article', title: s.sections.articles.title, count: s.articles.count(n(blogArticles.length)) },
 ];
 
 const origin = (Astro.site ?? new URL(PRODUCTION_URL)).origin;
@@ -779,6 +780,12 @@ const jsonLd = [
     if (slot && card && head && bar && plate && tools) {
       const wide = matchMedia('(min-width: 62rem)');
       const calm = matchMedia('(prefers-reduced-motion: reduce)');
+      const items = [...card.querySelectorAll<HTMLElement>('a')].map((a) => ({
+        a,
+        icon: a.querySelector<HTMLElement>('.quick__icon')!,
+        title: a.querySelector<HTMLElement>('.quick__title')!,
+        count: a.querySelector<HTMLElement>('.quick__count'),
+      }));
       const RANGE = 140; // px of scroll the change takes
       const EASE = 90; // ms; how closely --p follows the scroll
       const GAP = 24; // px kept clear of the nameplate and search
@@ -838,6 +845,17 @@ const jsonLd = [
           set('--cw', `${lerp(r.width, w1, g)}px`);
           set('--y', `${lerp(Math.max(hb, r.top), mb.top, g)}px`);
           set('--ch', `${lerp(h0, mb.height, g)}px`);
+          // Columns: equal while it is a card; once in the header, each as
+          // wide as its own icon and title plus an equal share of the rest,
+          // so the gaps between the items come out even.
+          const need = items.map((it) => {
+            const cs = getComputedStyle(it.a);
+            const text = Math.max(it.title.offsetWidth, it.count?.offsetWidth ?? 0);
+            return it.icon.offsetWidth + text + parseFloat(cs.columnGap) + parseFloat(cs.paddingLeft) + parseFloat(cs.paddingRight);
+          });
+          const cw = lerp(r.width, w1, g);
+          const share = Math.max(0, cw - need.reduce((s, x) => s + x, 0)) / items.length;
+          set('--cols', need.map((x) => `${lerp(cw / items.length, x + share, g).toFixed(2)}px`).join(' '));
           head.style.setProperty('--dock', p.toFixed(4));
           head.toggleAttribute('data-docked', p > 0.98);
         } else {
@@ -2598,6 +2616,7 @@ const jsonLd = [
     }
     .quick[data-docked] ul {
       height: 100%;
+      grid-template-columns: var(--cols, repeat(6, minmax(0, 1fr)));
     }
     .quick[data-docked] li {
       border-inline-start-color: color-mix(in srgb, var(--rule) calc(var(--q) * 100%), transparent);
@@ -2636,6 +2655,8 @@ const jsonLd = [
     }
     .quick[data-docked] .quick__count {
       max-height: calc(1.7em * var(--q));
+      max-width: calc(14rem * var(--q));
+      white-space: nowrap;
       opacity: calc(1 - 3.5 * var(--p));
       overflow: hidden;
     }
