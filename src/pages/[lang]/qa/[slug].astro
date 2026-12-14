@@ -19,6 +19,8 @@ import { num } from '../../../lib/format';
 import { href } from '../../../lib/paths';
 import { personRef } from '../../../lib/schema';
 import { excerpt } from '../../../lib/text';
+import { verseHref } from '../../../lib/quran-refs';
+import { linkVerses, verseRefs } from '../../../lib/verse-links';
 import '../../../styles/lapis.css';
 
 export function getStaticPaths() {
@@ -64,10 +66,13 @@ const chapterNode =
         isPartOf: { '@type': 'Book', '@id': `${abs(href('en', `books/${ref.bookId}`))}#book`, name: edition.title, url: abs(bookHref), inLanguage: edition.lang, author: personRef(site) },
       }
     : undefined;
+// Every verse the answer cites, linked in the text and listed as a citation.
+const verses = [...new Map(verseRefs([q.short, ...paras].join('\n\n')).map((m) => [verseHref(m.ref), m.ref])).keys()];
 const citations = [
   ...(chapterNode ? [chapterNode] : []),
   ...extraChapters.map(({ r }) => ({ '@type': 'Chapter', name: r!.chapter.title, url: abs(href(locale, chapterPath(r!.bookId, r!.chapter.n))) })),
   ...otherSources.map((x) => abs(sourceHref(x, locale))),
+  ...verses.map(abs),
 ];
 ---
 
@@ -149,7 +154,7 @@ const citations = [
     <article class="qa-main">
       <section id="answer" class="qa-short" aria-labelledby="short-h" lang={edition?.lang} dir={edition?.dir}>
         <p id="short-h" class="dash-label">{s.qa.shortAnswer}</p>
-        <p class="qa-short__text">{q.short}</p>
+        <p class="qa-short__text" set:html={linkVerses(q.short)} />
         {
           ref && edition && (
             <p class="qa-short__said">
@@ -166,7 +171,7 @@ const citations = [
             {ref && <h2 id="words-h">{s.qa.inWords}</h2>}
             <div class:list={['qa-words__body', { quoted: !!ref }]}>
               {paras.map((p) => (
-                <p>{p}</p>
+                <p set:html={linkVerses(p)} />
               ))}
             </div>
           </section>
@@ -358,6 +363,19 @@ const citations = [
     color: var(--accent);
   }
 
+  /* A cited verse, linked to its page on this site. */
+  .qa-short__text :global(.verse-ref),
+  .qa-words__body :global(.verse-ref) {
+    color: var(--accent);
+    text-decoration: underline;
+    text-decoration-thickness: 1px;
+    text-underline-offset: 0.3em;
+    text-decoration-color: color-mix(in srgb, var(--accent) 40%, transparent);
+  }
+  .qa-short__text :global(.verse-ref:hover),
+  .qa-words__body :global(.verse-ref:hover) {
+    text-decoration-color: currentColor;
+  }
   .qa-words h2 {
     font-size: var(--step-1);
     font-weight: 700;
