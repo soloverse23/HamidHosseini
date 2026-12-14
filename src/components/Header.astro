@@ -529,6 +529,19 @@ const navHref = (path: string) => (path.startsWith('#') ? `${href(locale)}${path
   .primary {
     min-width: 0;
   }
+  /* A page can dock its own bar into this row (the home page's sections
+     card does). --dock runs 0 → 1 as it arrives; the contents list steps
+     back to make room, and is out of the way once the bar is in place. */
+  @media (min-width: 62rem) {
+    .primary {
+      opacity: calc(1 - 1.6 * var(--dock, 0));
+      transform: translateY(calc(-0.6rem * var(--dock, 0)));
+      filter: blur(calc(3px * var(--dock, 0)));
+    }
+    .site-header[data-docked] .primary {
+      visibility: hidden;
+    }
+  }
   .primary ol {
     display: flex;
     gap: var(--space-1);

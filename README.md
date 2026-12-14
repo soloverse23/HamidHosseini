@@ -12,12 +12,14 @@ A static site (Astro) in English, Romanian, Arabic, Persian and Urdu. It collect
 | Instagram `@kalam_hamidhosseini` | Instagram API with a session cookie (see below) | `npm run fetch:instagram` |
 | Quran translation (fa) | the group-translation database (read-only, `QURAN_API_URL`), linked to the "ترجمه گروهی قرآن" Telegram posts | `npx tsx scripts/fetch/quran.ts` |
 | Articles from kalaam.ir (his blog, 2003–2019) | WordPress REST API, one-off import (the blog is no longer updated) | `npm run fetch:kalaam` |
+| Books: covers and full text | the Imam Ali library's open API (`biblioteca.imamali.ro/api/v1`), for every edition whose JSON links to the library | `npm run fetch:library` (`-- --full` to re-read all) |
 
 `npm run fetch:all` runs everything. Results go to `src/data/feeds/*.json`, and images go to `public/media/` because the platforms' image links expire.
 
 - **Fetchers never delete anything.** If a source fails, the last good data stays on the site.
 - **Counts are written at most once a day.** A change in view counts alone doesn't create a commit, so the site isn't redeployed on every run.
 - **The Quran text comes from the translation database.** `src/data/quran/fa.json` holds its translation and notes. The Telegram parse (`fa-telegram.json`) only tells which post proposed each verse. If the database is down, or returns far fewer verses than before, the last copy stays. `npx tsx scripts/quran/diff.ts` lists where the two differ.
+- **Books are read from the Imam Ali library.** An edition links to its library page (the `read` link of the original, `translations.<lang>.source` for a translation). A new cover in the library replaces the file the JSON names, and the site adds a fingerprint (`?v=`) to the address so no one is served the old one. The text is stored chapter by chapter in `src/data/book-text/<edition>.json` and becomes one page per chapter, in the edition's language only (`/fa/books/<id>/<n>/`, `/ar/books/<id>/<n>/`). These pages are in the sitemap and in the site search, and each credits and links the chapter in the library. A book is read again only when the library's `updated_at` changes.
 - **Quran verses are checked against the Arabic text.** Each verse parsed from a Telegram post is matched against the Tanzil Arabic (`src/data/quran/arabic.json`). A post that quotes another surah can therefore never put a verse in the wrong place.
 
 ## Automatic updates

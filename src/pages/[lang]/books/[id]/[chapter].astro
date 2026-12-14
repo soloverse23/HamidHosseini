@@ -1,0 +1,681 @@
+---
+// One chapter of a book, as text: /fa/books/<id>/<n>/ for the Persian
+// original, /ar/books/<id>/<n>/ for its Arabic translation, and so on. Only
+// the edition's own language has the page. The text comes from the Imam Ali
+// library (lib/book-text), which is credited and linked on every chapter.
+//
+// These pages are what search and answer engines read of the books, so the
+// text comes first in the document, under one <h1>, cut into sections by
+// the author's own subheadings (each an <h2> that can be linked to), with
+// its notes, and a way on through the book. The book and its chapters
+// follow in the markup and sit beside the text on wide screens.
+import BookCover from '../../../../components/BookCover.astro';
+import Icon from '../../../../components/Icon.astro';
+import type { Locale } from '../../../../i18n/locales';
+import { t } from '../../../../i18n/strings';
+import Base from '../../../../layouts/Base.astro';
+import '../../../../styles/lapis.css';
+import { allTexts, chapterPath, type BookChapter, type EditionText } from '../../../../lib/book-text';
+import { books, type Book, type Edition } from '../../../../lib/books';
+import { num } from '../../../../lib/format';
+import { href } from '../../../../lib/paths';
+import { personRef } from '../../../../lib/schema';
+
+interface Props {
+  book: Book;
+  edition: Edition;
+  text: EditionText;
+  chapter: BookChapter;
+}
+
+export function getStaticPaths() {
+  return allTexts().flatMap((text) => {
+    const book = books.find((b) => b.id === text.bookId);
+    const edition = book?.editions.find((e) => e.lang === text.lang);
+    if (!book || !edition) return [];
+    return text.chapters.map((chapter) => ({
+      params: { lang: text.lang, id: book.id, chapter: String(chapter.n) },
+      props: { book, edition, text, chapter },
+    }));
+  });
+}
+
+const { book, edition, text, chapter } = Astro.props as Props;
+const locale = Astro.params.lang as Locale;
+const s = t(locale);
+const T = s.books.text;
+const n = (x: number) => num(locale, x);
+const total = text.chapters.length;
+const prev = text.chapters[chapter.n - 2];
+const next = text.chapters[chapter.n];
+const path = chapterPath(book.id, chapter.n);
+const bookPath = `books/${book.id}`;
+const site = Astro.site!;
+const abs = (p: string) => new URL(p, site).toString();
+const url = abs(href(locale, path));
+const original = book.editions[0];
+const showSections = chapter.sections.length >= 2;
+
+const jsonLd = {
+  '@context': 'https://schema.org',
+  '@type': 'Chapter',
+  '@id': `${url}#chapter`,
+  name: chapter.title,
+  headline: chapter.title,
+  description: chapter.excerpt,
+  position: chapter.n,
+  ...(chapter.page && /^\d+$/.test(chapter.page) && { pageStart: Number(chapter.page) }),
+  inLanguage: edition.lang,
+  author: personRef(site),
+  ...(edition.translator && { translator: { '@type': 'Person', name: edition.translator } }),
+  wordCount: chapter.words,
+  timeRequired: `PT${chapter.minutes}M`,
+  isAccessibleForFree: true,
+  dateModified: chapter.updated,
+  url,
+  mainEntityOfPage: url,
+  ...(edition.cover && { image: abs(edition.cover) }),
+  // Each section, so a passage can be cited by its own heading and address.
+  ...(chapter.sections.length > 0 && {
+    hasPart: chapter.sections.map((x, i) => ({ '@type': 'WebPageElement', position: i + 1, name: x.title, url: `${url}#${encodeURIComponent(x.id)}` })),
+  }),
+  isPartOf: {
+    '@type': 'Book',
+    '@id': `${abs(href('en', bookPath))}#book`,
+    name: edition.title,
+    url: abs(href(locale, bookPath)),
+    inLanguage: edition.lang,
+    ...(!edition.original && { translationOfWork: { '@type': 'Book', name: original.title, inLanguage: original.lang } }),
+  },
+  // This page is the text's home: it is not described as based on the library's copy.
+  ...(book.year && { datePublished: String(edition.year) }),
+  copyrightHolder: personRef(site),
+};
+---
+
+<Base
+  locale={locale}
+  path={path}
+  title={`${chapter.title} | ${edition.title}`}
+  description={chapter.excerpt}
+  alternates={false}
+  locales={[locale]}
+  switchPath={bookPath}
+  image={edition.cover}
+  imageAlt={edition.title}
+  ogType="article"
+  modified={chapter.updated}
+  jsonLd={jsonLd}
+  crumbs={[
+    { name: s.sections.writings.title, path: 'writings' },
+    { name: edition.title, path: bookPath },
+    { name: chapter.title, path },
+  ]}
+>
+  <div class="bk-progress" aria-hidden="true"></div>
+  <header class="bk-band lapis" style={`--tone: ${edition.tone}`} lang={edition.lang} dir={edition.dir}>
+    <div class="lapis__glow" aria-hidden="true"></div>
+    <div class="wrap bk-band__inner">
+      <div class="bk-band__text">
+        <a class="lapis__label bk-band__book" href={href(locale, bookPath)}>{edition.title}</a>
+        <h1 class="bk-band__title">{chapter.title}</h1>
+        <p class="bk-band__meta">
+          <span>{T.chapter(n(chapter.n), n(total))}</span>
+          {chapter.page && <span>{T.page(chapter.page)}</span>}
+          <span>{s.minutes(n(chapter.minutes))}</span>
+          <span>{s.name}</span>
+        </p>
+      </div>
+      <a class="bk-band__cover" href={href(locale, bookPath)} tabindex="-1" aria-hidden="true" style="--cover-w: 7rem; --cover-h: 9.5rem">
+        <BookCover edition={edition} />
+      </a>
+    </div>
+  </header>
+  <div class="wrap bk-reading">
+    <article class="bk-text" lang={edition.lang} dir={edition.dir}>
+
+      {
+        showSections && (
+          <nav class="bk-sections" aria-labelledby="sections-h">
+            <p id="sections-h" class="dash-label bk-sections__title">{T.inChapter}</p>
+            <ol>
+              {chapter.sections.map((x) => (
+                <li>
+                  <a href={`#${x.id}`}>{x.title}</a>
+                </li>
+              ))}
+            </ol>
+          </nav>
+        )
+      }
+
+      <div class="bk-body" set:html={chapter.html} />
+
+      {
+        chapter.notes && (
+          <section class="bk-notes" aria-labelledby="notes-h">
+            <h2 id="notes-h" class="bk-notes__title">{T.notes}</h2>
+            <div class="bk-notes__body" set:html={chapter.notes} />
+          </section>
+        )
+      }
+
+      <nav class="bk-turn" aria-label={T.contents}>
+        {
+          prev ? (
+            <a class="bk-turn__link bk-turn__link--prev" href={href(locale, chapterPath(book.id, prev.n))} rel="prev">
+              <span class="bk-turn__label">
+                <Icon name="arrow" class="bk-turn__arrow" /> {T.prev}
+              </span>
+              <span class="bk-turn__title">{prev.title}</span>
+            </a>
+          ) : (
+            <span />
+          )
+        }
+        {
+          next ? (
+            <a class="bk-turn__link bk-turn__link--next" href={href(locale, chapterPath(book.id, next.n))} rel="next">
+              <span class="bk-turn__label">
+                {T.next} <Icon name="arrow" class="bk-turn__arrow" />
+              </span>
+              <span class="bk-turn__title">{next.title}</span>
+            </a>
+          ) : (
+            <span />
+          )
+        }
+      </nav>
+
+      <footer class="bk-foot">
+        <p class="btn-row">
+          <a class="btn" href={href(locale, bookPath)}>
+            <Icon name="book" />
+            {T.aboutBook}
+          </a>
+          {
+            edition.pdf && (
+              <a class="btn" href={`${href(locale, bookPath)}#read`}>
+                <Icon name="file" />
+                {T.readPdf}
+              </a>
+            )
+          }
+        </p>
+        <p class="bk-credit">
+          <a href={chapter.source} rel="nofollow noopener" target="_blank">
+            {T.source}
+            <Icon name="external" />
+          </a>
+        </p>
+      </footer>
+    </article>
+
+    <aside class="bk-side" aria-label={T.contents}>
+      <p class="dash-label">{T.contents}</p>
+      <ol class="bk-side__list">
+        {
+          text.chapters.map((c) => (
+            <li>
+              <a href={href(locale, chapterPath(book.id, c.n))} aria-current={c.n === chapter.n ? 'page' : undefined}>
+                <span class="bk-side__n">{n(c.n)}</span>
+                <span>{c.title}</span>
+              </a>
+            </li>
+          ))
+        }
+      </ol>
+    </aside>
+  </div>
+</Base>
+
+<style>
+  /* A thin line along the top that fills as the chapter is read. */
+  .bk-progress {
+    position: fixed;
+    inset-block-start: 0;
+    inset-inline: 0;
+    height: 3px;
+    z-index: 60;
+    background: var(--accent);
+    transform-origin: left;
+    transform: scaleX(0);
+  }
+  :root[dir='rtl'] .bk-progress {
+    transform-origin: right;
+  }
+  @supports (animation-timeline: scroll()) {
+    .bk-progress {
+      animation: bk-fill linear both;
+      animation-timeline: scroll(root);
+    }
+  }
+  @keyframes bk-fill {
+    to {
+      transform: scaleX(1);
+    }
+  }
+
+  /* The text first; the book's contents after it, or beside it on wide screens. */
+  .bk-reading {
+    display: grid;
+    gap: var(--space-7);
+    padding-block: var(--space-6) var(--space-8);
+  }
+  @media (min-width: 64rem) {
+    .bk-reading {
+      grid-template-columns: 16rem minmax(0, 42rem);
+      grid-template-areas: 'side text';
+      justify-content: center;
+      column-gap: var(--space-8);
+    }
+    .bk-text {
+      grid-area: text;
+    }
+    .bk-side {
+      grid-area: side;
+      position: sticky;
+      inset-block-start: calc(var(--header-h, 4.5rem) + var(--space-5));
+      align-self: start;
+      max-height: calc(100vh - var(--header-h, 4.5rem) - 2 * var(--space-5));
+      overflow-y: auto;
+      scrollbar-width: thin;
+    }
+  }
+  .bk-text {
+    min-width: 0;
+    max-width: 42rem;
+  }
+
+  /* ---------- The band at the top: book, chapter, where it is ---------- */
+  .bk-band {
+    margin-block-start: calc(-1 * var(--space-7));
+    padding-block: var(--space-7);
+  }
+  .bk-band__inner {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: center;
+    gap: var(--space-6);
+    max-width: 62.5rem;
+  }
+  .bk-band__text {
+    display: grid;
+    gap: var(--space-3);
+    justify-items: start;
+  }
+  .bk-band__book {
+    text-decoration: none;
+  }
+  .bk-band__book:hover {
+    color: #fff;
+  }
+  .bk-band__title {
+    color: var(--on);
+    font-family: var(--font-persian);
+    font-size: clamp(1.9rem, 1.4rem + 2vw, 3rem);
+    font-weight: 700;
+    line-height: 1.4;
+    text-wrap: balance;
+  }
+  .bk-band[dir='ltr'] .bk-band__title {
+    font-family: var(--font-serif);
+    font-weight: 500;
+    line-height: 1.15;
+    letter-spacing: -0.02em;
+  }
+  .bk-band__meta {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-1) var(--space-3);
+    font-size: var(--step--1);
+    color: var(--on-2);
+  }
+  .bk-band__meta > span + span::before {
+    content: '·';
+    margin-inline-end: var(--space-3);
+    color: var(--on-3);
+  }
+  .bk-band__cover {
+    display: flex;
+    justify-content: center;
+  }
+  @media (max-width: 40rem) {
+    .bk-band {
+      padding-block: var(--space-6);
+    }
+    .bk-band__cover {
+      display: none;
+    }
+    .bk-band__inner {
+      grid-template-columns: 1fr;
+    }
+  }
+
+  /* ---------- In this chapter ---------- */
+  .bk-sections {
+    margin-block-end: var(--space-6);
+    padding: var(--space-5);
+    background: var(--paper-2);
+    border-radius: 14px;
+  }
+  .bk-sections__title {
+    margin-block-end: var(--space-3);
+  }
+  .bk-sections ol {
+    margin: 0;
+    padding-inline-start: 1.4em;
+    display: grid;
+    gap: var(--space-1);
+    font-size: 0.975rem;
+    line-height: 1.75;
+  }
+  .bk-text[dir='rtl'] .bk-sections ol {
+    list-style-type: persian;
+  }
+  .bk-text[lang='ar'] .bk-sections ol {
+    list-style-type: arabic-indic;
+  }
+  .bk-sections a {
+    color: var(--ink-2);
+    text-decoration: none;
+  }
+  .bk-sections a:hover {
+    color: var(--accent);
+    text-decoration: underline;
+  }
+
+  /* ---------- The text ---------- */
+  .bk-body {
+    font-family: var(--font-serif);
+    font-size: 1.1875rem;
+    line-height: 1.8;
+    color: var(--ink);
+    overflow-wrap: break-word;
+    hanging-punctuation: first;
+  }
+  .bk-text[dir='rtl'] .bk-body {
+    font-family: var(--font-naskh);
+    font-size: 1.25rem;
+    line-height: 2.15;
+  }
+  .bk-body :global(p),
+  .bk-body :global(ul),
+  .bk-body :global(ol),
+  .bk-body :global(blockquote),
+  .bk-body :global(table) {
+    margin-block: 0 1.05em;
+  }
+  .bk-body :global(h2) {
+    font-family: var(--font-naskh);
+    font-size: 1.45rem;
+    font-weight: 700;
+    line-height: 1.6;
+    color: var(--ink);
+    margin-block: 2.2em 0.7em;
+    padding-block-start: 1.1em;
+    border-block-start: 1px solid var(--rule);
+    scroll-margin-block-start: calc(var(--header-h, 4.5rem) + var(--space-4));
+  }
+  .bk-text[dir='ltr'] .bk-body :global(h2) {
+    font-family: var(--font-serif);
+    line-height: 1.3;
+  }
+  .bk-body :global(h2:first-child) {
+    margin-block-start: 0;
+    padding-block-start: 0;
+    border: 0;
+  }
+  .bk-body :global(h2 strong) {
+    font-weight: inherit;
+  }
+  .bk-body :global(strong) {
+    font-weight: 700;
+  }
+  .bk-body :global(blockquote) {
+    padding: var(--space-3) var(--space-5);
+    border-inline-start: 3px solid var(--accent);
+    background: var(--accent-wash);
+    border-radius: 4px;
+  }
+  .bk-body :global(ul),
+  .bk-body :global(ol) {
+    padding-inline-start: 1.5em;
+  }
+  .bk-body :global(li + li) {
+    margin-block-start: 0.35em;
+  }
+  .bk-body :global(table) {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 0.95em;
+  }
+  .bk-body :global(td),
+  .bk-body :global(th) {
+    border: 1px solid var(--rule);
+    padding: var(--space-2) var(--space-3);
+  }
+  .bk-body :global(a:not(sup a)) {
+    color: var(--accent);
+  }
+
+  /* Footnote marks, and the notes they lead to. */
+  .bk-text :global(sup.fn) {
+    line-height: 0;
+    font-size: 0.62em;
+    font-family: var(--font-sans);
+    vertical-align: super;
+  }
+  .bk-text :global(sup.fn a) {
+    display: inline-block;
+    min-width: 1.5em;
+    padding: 0 0.3em;
+    margin-inline: 0.15em;
+    border-radius: 999px;
+    background: var(--accent-wash);
+    color: var(--accent-ink);
+    text-align: center;
+    text-decoration: none;
+    font-weight: 600;
+    line-height: 1.55;
+    scroll-margin-block: 40vh;
+  }
+  .bk-text :global(sup.fn a:hover),
+  .bk-text :global(sup.fn a:target) {
+    background: var(--accent);
+    color: var(--paper);
+  }
+  .bk-notes {
+    margin-block-start: var(--space-7);
+    padding-block-start: var(--space-5);
+    border-block-start: 2px solid var(--ink);
+  }
+  .bk-notes__title {
+    font-family: var(--font-sans);
+    font-size: var(--step--1);
+    font-weight: 700;
+    letter-spacing: 0.02em;
+    color: var(--ink-2);
+    margin-block-end: var(--space-4);
+  }
+  .bk-notes__body {
+    font-size: 0.975rem;
+    line-height: 1.95;
+    color: var(--ink-2);
+    overflow-wrap: break-word;
+  }
+  .bk-text[dir='ltr'] .bk-notes__body {
+    line-height: 1.7;
+  }
+  .bk-notes__body :global(p) {
+    margin-block: 0 0.45em;
+  }
+  .bk-notes__body :global(.fn-back) {
+    display: inline-grid;
+    place-items: center;
+    min-width: 1.6rem;
+    height: 1.6rem;
+    padding: 0 0.35em;
+    margin-inline-end: 0.4em;
+    border-radius: 999px;
+    border: 1px solid var(--rule-strong);
+    font-family: var(--font-sans);
+    font-size: 0.75rem;
+    font-weight: 600;
+    color: var(--ink-2);
+    text-decoration: none;
+    vertical-align: 0.1em;
+    scroll-margin-block: 30vh;
+  }
+  .bk-notes__body :global(.fn-back:hover) {
+    border-color: var(--accent);
+    color: var(--accent);
+  }
+  .bk-notes__body :global(p:has(.fn-back:target)) {
+    background: var(--accent-wash);
+    border-radius: 4px;
+    box-shadow: 0 0 0 0.4em var(--accent-wash);
+  }
+
+  /* ---------- On through the book ---------- */
+  .bk-turn {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: var(--space-4);
+    margin-block-start: var(--space-7);
+  }
+  .bk-turn__link {
+    display: grid;
+    gap: var(--space-1);
+    align-content: start;
+    padding: var(--space-4) var(--space-5);
+    border: 1px solid var(--rule);
+    border-radius: 6px;
+    color: inherit;
+    text-decoration: none;
+    transition:
+      border-color 0.15s,
+      transform 0.2s;
+  }
+  .bk-turn__link:hover {
+    border-color: var(--accent);
+    transform: translateY(-2px);
+  }
+  .bk-turn__link--next {
+    text-align: end;
+    background: var(--paper-2);
+  }
+  .bk-turn__label {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4em;
+    font-family: var(--font-sans);
+    font-size: var(--step--1);
+    color: var(--ink-3);
+  }
+  .bk-turn__link--next .bk-turn__label {
+    justify-content: flex-end;
+  }
+  .bk-turn__title {
+    font-weight: 600;
+    line-height: 1.6;
+  }
+  .bk-turn__link:hover .bk-turn__title {
+    color: var(--accent);
+  }
+  .bk-turn :global(.bk-turn__arrow) {
+    width: 1em;
+    height: 1em;
+  }
+  /* The arrow points the way the page turns: back for the previous chapter. */
+  .bk-turn__link--prev :global(.bk-turn__arrow) {
+    transform: scaleX(-1);
+  }
+  .bk-text[dir='rtl'] .bk-turn__link--prev :global(.bk-turn__arrow) {
+    transform: none;
+  }
+  .bk-text[dir='rtl'] .bk-turn__link--next :global(.bk-turn__arrow) {
+    transform: scaleX(-1);
+  }
+  @media (max-width: 36rem) {
+    .bk-turn {
+      grid-template-columns: 1fr;
+    }
+  }
+
+  .bk-foot {
+    display: grid;
+    gap: var(--space-4);
+    margin-block-start: var(--space-6);
+    padding-block-start: var(--space-5);
+    border-block-start: 1px solid var(--rule);
+  }
+  .bk-credit {
+    font-size: var(--step--1);
+  }
+  .bk-credit a {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.35em;
+    color: var(--ink-3);
+    text-decoration: none;
+  }
+  .bk-credit a:hover {
+    color: var(--accent);
+  }
+  .bk-credit :global(svg) {
+    width: 0.9em;
+    height: 0.9em;
+  }
+
+  /* ---------- The book and its chapters ---------- */
+  .bk-side {
+    display: grid;
+    gap: var(--space-3);
+    align-content: start;
+  }
+  .bk-side__list {
+    list-style: none;
+    padding: 0;
+    margin: 0;
+    display: grid;
+    border-radius: 14px;
+    background: var(--paper);
+    box-shadow:
+      0 0 0 1px var(--rule),
+      0 22px 40px -28px rgb(0 0 0 / 0.35);
+    overflow: hidden;
+  }
+  .bk-side__list li:last-child a {
+    border-block-end: 0;
+  }
+  .bk-side__list a {
+    display: grid;
+    grid-template-columns: 1.6rem minmax(0, 1fr);
+    gap: var(--space-2);
+    padding: 0.6rem var(--space-4);
+    border-block-end: 1px solid var(--rule);
+    color: var(--ink-2);
+    text-decoration: none;
+    font-size: 0.9rem;
+    line-height: 1.65;
+  }
+  .bk-side__list a:hover {
+    color: var(--accent);
+    background: var(--paper-2);
+  }
+  .bk-side__list a[aria-current='page'] {
+    color: var(--ink);
+    font-weight: 700;
+    background: var(--accent-wash);
+    box-shadow: inset 3px 0 0 var(--accent);
+  }
+  :root[dir='rtl'] .bk-side__list a[aria-current='page'] {
+    box-shadow: inset -3px 0 0 var(--accent);
+  }
+  .bk-side__n {
+    color: var(--ink-3);
+    font-variant-numeric: tabular-nums;
+    text-align: center;
+  }
+</style>

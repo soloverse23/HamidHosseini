@@ -4,6 +4,8 @@
 // Each language of the site shows the edition in its own language when there
 // is one, and the original otherwise (with a way to ask for a translation).
 
+import { createHash } from 'node:crypto';
+import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import sharp from 'sharp';
 import { BOOKS, type Work } from '../data/writings';
@@ -46,13 +48,27 @@ async function tone(cover?: string): Promise<string> {
   }
 }
 
+/**
+ * A local cover with a fingerprint of its bytes: covers are cached for a month
+ * under the same name, and the library sync replaces them in place.
+ */
+function versioned(cover?: string): string | undefined {
+  if (!cover?.startsWith('/')) return cover;
+  try {
+    const v = createHash('sha1').update(readFileSync(join(process.cwd(), 'public', cover))).digest('hex').slice(0, 8);
+    return `${cover}?v=${v}`;
+  } catch {
+    return cover;
+  }
+}
+
 export const books: Book[] = await Promise.all(
   BOOKS.map(async (b) => {
     const original: Edition = {
       lang: b.lang,
       dir: LOCALE_META[b.lang].dir,
       title: b.title[b.lang] ?? Object.values(b.title)[0]!,
-      cover: b.cover,
+      cover: versioned(b.cover),
       designed: !!b.designedCover,
       pdf: b.links.find((l) => l.kind === 'pdf' && l.url.startsWith('/'))?.url,
       pages: b.pages,
@@ -68,7 +84,7 @@ export const books: Book[] = await Promise.all(
           lang,
           dir: LOCALE_META[lang].dir,
           title: t.title,
-          cover: t.cover ?? b.cover,
+          cover: versioned(t.cover ?? b.cover),
           designed: t.cover ? !!t.designedCover : !!b.designedCover,
           pdf: t.pdf,
           pages: t.pages,

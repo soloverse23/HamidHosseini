@@ -10,6 +10,8 @@ import Icon from '../../../components/Icon.astro';
 import { LOCALES, type Locale } from '../../../i18n/locales';
 import { t } from '../../../i18n/strings';
 import Base from '../../../layouts/Base.astro';
+import '../../../styles/lapis.css';
+import { chapterPath, textOf } from '../../../lib/book-text';
 import { books, editionFor, languageName, TRANSLATION_REQUESTS, type Book } from '../../../lib/books';
 import { num, year } from '../../../lib/format';
 import { href } from '../../../lib/paths';
@@ -30,6 +32,9 @@ const lang = (l: Locale) => languageName(l, locale);
 const gloss = edition.lang !== locale ? book.title[locale] : undefined;
 const summary = pick(book.summary);
 const venue = pick(book.venue);
+// The text of the edition shown here, chapter by chapter, when the library has it.
+const text = textOf(edition.key);
+const chapterHref = (n: number) => href(text!.lang, chapterPath(book.id, n));
 const elsewhere = book.links.filter((l) => l.kind !== 'pdf' || !l.url.startsWith('/'));
 const otherEditions = book.editions.filter((e) => e !== edition && e.pdf);
 const others = books.filter((b) => b.id !== book.id);
@@ -53,9 +58,17 @@ const jsonLd = {
   datePublished: String(book.year),
   ...(book.pages && { numberOfPages: book.pages }),
   ...(venue && { publisher: { '@type': 'Organization', name: book.venue?.en ?? venue } }),
-  ...(book.cover && { image: new URL(book.cover, site).toString() }),
+  ...(original.cover && { image: new URL(original.cover, site).toString() }),
   ...(book.summary && { description: book.summary[book.lang] ?? book.summary.en }),
   url: pageUrl,
+  ...(textOf(original.key) && {
+    hasPart: textOf(original.key)!.chapters.map((c) => ({
+      '@type': 'Chapter',
+      position: c.n,
+      name: c.title,
+      url: new URL(href(original.lang, chapterPath(book.id, c.n)), site).toString(),
+    })),
+  }),
   ...(original.pdf && {
     workExample: {
       '@type': 'Book',
@@ -105,7 +118,8 @@ const heading = gloss ? `${edition.title} (${gloss})` : edition.title;
   ]}
 >
   <article class="book-page" style={`--tone: ${edition.tone}`}>
-    <header class="hero">
+    <header class="hero lapis">
+      <div class="lapis__glow" aria-hidden="true"></div>
       <div class="wrap hero__inner">
         <div class="hero__cover">
           <BookCover edition={edition} eager />
@@ -168,13 +182,19 @@ const heading = gloss ? `${edition.title} (${gloss})` : edition.title;
           <p class="btn-row hero__actions">
             {edition.pdf ? (
               <>
-                <a class="btn btn--read" href={edition.pdf} data-open-reader={edition.lang}>
+                <a class="btn btn--primary btn--read" href={edition.pdf} data-open-reader={edition.lang}>
                   <Icon name="book" />
                   <span data-resume-label={s.books.resume('{n}')}>{s.books.start}</span>
                 </a>
                 <a class="btn btn--quiet" href="#read" data-open-reader={edition.lang} data-page="1" data-restart={edition.lang} hidden>
                   {s.books.start}
                 </a>
+                {text && (
+                  <a class="btn btn--quiet" href="#contents">
+                    <Icon name="quote" />
+                    {s.books.text.readOnline}
+                  </a>
+                )}
                 <a class="btn btn--quiet" href={edition.pdf} download>
                   <Icon name="file" />
                   {s.books.download}
@@ -182,7 +202,7 @@ const heading = gloss ? `${edition.title} (${gloss})` : edition.title;
               </>
             ) : (
               elsewhere[0] && (
-                <a class="btn btn--read" href={elsewhere[0].url} rel="noopener" target="_blank">
+                <a class="btn btn--primary btn--read" href={elsewhere[0].url} rel="noopener" target="_blank">
                   <Icon name="external" />
                   {linkLabel(elsewhere[0].kind, elsewhere[0].label)}
                 </a>
@@ -214,7 +234,7 @@ const heading = gloss ? `${edition.title} (${gloss})` : edition.title;
             <p class="hero__elsewhere">
               <span>{s.books.elsewhere}:</span>
               {elsewhere.map((l) => (
-                <a href={l.url} rel="noopener" target="_blank">
+                <a href={l.url} rel="nofollow noopener" target="_blank">
                   {hostOf(l.url) || linkLabel(l.kind, l.label)}
                   <Icon name="external" />
                 </a>
@@ -228,11 +248,11 @@ const heading = gloss ? `${edition.title} (${gloss})` : edition.title;
     {
       otherEditions.length > 0 && (
         <section class="wrap editions" aria-labelledby="editions">
-          <h2 id="editions" class="editions__title">{s.books.editions}</h2>
+          <p class="dash-label editions__title" id="editions">{s.books.editions}</p>
           <ul class="editions__list">
             {otherEditions.map((e) => (
               <li>
-                <a class="edition" href={e.pdf} data-open-reader={e.lang}>
+                <a class="edition card-lift" href={e.pdf} data-open-reader={e.lang}>
                   <span class="edition__cover" style={`--cover-h: 6.5rem; --cover-w: 5.5rem`}>
                     <BookCover edition={e} />
                   </span>
@@ -256,14 +276,50 @@ const heading = gloss ? `${edition.title} (${gloss})` : edition.title;
       )
     }
 
+    {
+      text && (
+        <section class="wrap contents" aria-labelledby="contents">
+          <div class="contents__head">
+            <p class="dash-label">{s.books.text.contents}</p>
+            <h2 id="contents">{s.books.text.readOnline}</h2>
+            <p class="contents__lede">{s.books.text.lede(num(locale, text.chapters.length))}</p>
+            <a class="btn btn--primary" href={chapterHref(1)}>
+              <Icon name="book" />
+              {s.books.text.first}
+            </a>
+          </div>
+          <ol class="contents__list card-flat" lang={text.lang} dir={edition.dir}>
+            {text.chapters.map((c) => (
+              <li>
+                <a class="chap" href={chapterHref(c.n)}>
+                  <span class="chap__n num">{num(locale, c.n)}</span>
+                  <span class="chap__text">
+                    <span class="chap__title">{c.title}</span>
+                    <span class="chap__ex">{c.excerpt}</span>
+                  </span>
+                  <span class="chap__meta meta">
+                    {c.page && <span>{s.books.text.page(c.page)}</span>}
+                    <span>{s.minutes(num(locale, c.minutes))}</span>
+                  </span>
+                </a>
+              </li>
+            ))}
+          </ol>
+        </section>
+      )
+    }
+
     {book.editions.filter((e) => e.pdf).map((e) => <BookReader edition={e} locale={locale} main={e === edition} />)}
 
     {
       others.length > 0 && (
         <section class="wrap more" aria-labelledby="more">
-          <div class="section-title">
+          <div class="sect-head">
             <h2 id="more">{s.books.more}</h2>
-            <a href={`${href(locale, 'writings')}#books`}>{s.viewAll}</a>
+            <a href={`${href(locale, 'writings')}#books`}>
+              {s.viewAll}
+              <Icon name="chevron" class="flip" />
+            </a>
           </div>
           <ul class="more__row" data-drift>
             {others.map((b) => {
@@ -332,29 +388,8 @@ const heading = gloss ? `${edition.title} (${gloss})` : edition.title;
   .hero {
     --cover-h: 26rem;
     --cover-w: 20rem;
-    position: relative;
-    isolation: isolate;
-    color: #f4efe4;
     padding-block: var(--space-8);
-    background:
-      radial-gradient(90% 120% at 22% 10%, rgb(255 255 255 / 0.18), transparent 60%),
-      radial-gradient(70% 100% at 100% 100%, rgb(0 0 0 / 0.42), transparent 70%),
-      var(--tone);
-    overflow: hidden;
-  }
-  :root[dir='rtl'] .hero {
-    background:
-      radial-gradient(90% 120% at 78% 10%, rgb(255 255 255 / 0.18), transparent 60%),
-      radial-gradient(70% 100% at 0% 100%, rgb(0 0 0 / 0.42), transparent 70%),
-      var(--tone);
-  }
-  /* The book's own cover, blurred, as light behind it. */
-  .hero::before {
-    content: '';
-    position: absolute;
-    inset: -10%;
-    z-index: -1;
-    background: radial-gradient(40% 50% at 25% 50%, rgb(255 255 255 / 0.1), transparent);
+    overflow: clip;
   }
   .hero__inner {
     display: grid;
@@ -393,9 +428,17 @@ const heading = gloss ? `${edition.title} (${gloss})` : edition.title;
     transform: none;
   }
   .hero h1 {
+    color: var(--on);
     font-size: clamp(2.25rem, 1.5rem + 3.4vw, 4rem);
     line-height: 1.2;
+    letter-spacing: -0.02em;
     justify-self: stretch;
+  }
+  :root[dir='rtl'] .hero h1 {
+    font-family: var(--font-persian);
+    font-weight: 700;
+    line-height: 1.4;
+    letter-spacing: 0;
   }
   .hero__gloss {
     font-size: var(--step-1);
@@ -416,8 +459,10 @@ const heading = gloss ? `${edition.title} (${gloss})` : edition.title;
     display: flex;
     flex-wrap: wrap;
     gap: var(--space-4) var(--space-6);
-    padding-block: var(--space-4);
-    border-block: 1px solid rgb(244 239 228 / 0.2);
+    padding: var(--space-4) var(--space-5);
+    border: 1px solid var(--on-rule);
+    border-radius: 14px;
+    background: rgb(247 243 236 / 0.06);
     justify-self: stretch;
   }
   .facts div {
@@ -426,7 +471,7 @@ const heading = gloss ? `${edition.title} (${gloss})` : edition.title;
   }
   .facts dt {
     font-size: 0.75rem;
-    color: rgb(244 239 228 / 0.6);
+    color: var(--gold);
     letter-spacing: 0.06em;
     text-transform: uppercase;
   }
@@ -442,30 +487,9 @@ const heading = gloss ? `${edition.title} (${gloss})` : edition.title;
     gap: var(--space-3);
     margin-block-start: var(--space-2);
   }
-  .btn--read {
-    background: #f4efe4;
-    border-color: #f4efe4;
-    color: #1d1a15;
-    padding: 0.8em 1.6em;
+  .hero__actions .btn {
+    padding: 0.8em 1.5em;
     font-size: var(--step-0);
-    box-shadow: 0 10px 24px -12px rgb(0 0 0 / 0.6);
-  }
-  .btn--read:hover {
-    background: #fff;
-    border-color: #fff;
-    color: #1d1a15;
-    transform: translateY(-1px);
-  }
-  .btn--quiet {
-    color: #f4efe4;
-    border-color: rgb(244 239 228 / 0.4);
-    padding: 0.8em 1.3em;
-    font-size: var(--step-0);
-  }
-  .btn--quiet:hover {
-    color: #f4efe4;
-    border-color: #f4efe4;
-    background: rgb(255 255 255 / 0.08);
   }
   .hero__elsewhere {
     display: flex;
@@ -632,16 +656,128 @@ const heading = gloss ? `${edition.title} (${gloss})` : edition.title;
     color: rgb(244 239 228 / 0.65);
   }
 
+  /* ---------- The text, chapter by chapter ---------- */
+  .contents {
+    margin-block-start: var(--space-8);
+    display: grid;
+    gap: var(--space-6);
+  }
+  @media (min-width: 62rem) {
+    .contents {
+      grid-template-columns: 18rem minmax(0, 1fr);
+      gap: var(--space-8);
+      align-items: start;
+    }
+    .contents__head {
+      position: sticky;
+      inset-block-start: calc(var(--header-h) + var(--space-5));
+    }
+  }
+  .contents__head {
+    display: grid;
+    gap: var(--space-4);
+    justify-items: start;
+  }
+  .contents__head .btn {
+    border-radius: 999px;
+    padding: 0.7em 1.3em;
+  }
+  .contents__head h2 {
+    font-size: clamp(1.6rem, 1.3rem + 1.2vw, 2.25rem);
+    font-weight: 700;
+    line-height: 1.35;
+  }
+  .contents__lede {
+    color: var(--ink-2);
+    line-height: 1.8;
+  }
+  .contents__list {
+    list-style: none;
+    padding: 0;
+    margin: 0;
+    border-radius: 14px;
+    background: var(--paper);
+    box-shadow:
+      0 0 0 1px var(--rule),
+      0 22px 40px -28px rgb(0 0 0 / 0.35);
+    overflow: hidden;
+  }
+  .contents__list li:last-child .chap {
+    border-block-end: 0;
+  }
+  .chap {
+    display: grid;
+    grid-template-columns: 2.25rem minmax(0, 1fr) auto;
+    gap: var(--space-4);
+    align-items: baseline;
+    padding: var(--space-4) var(--space-5);
+    border-block-end: 1px solid var(--rule);
+    color: inherit;
+    text-decoration: none;
+    transition: background 0.15s;
+  }
+  .chap:hover {
+    background: var(--paper-2);
+  }
+  .chap__n {
+    display: grid;
+    place-items: center;
+    width: 2.25rem;
+    height: 2.25rem;
+    border-radius: 999px;
+    background: var(--accent-wash);
+    color: var(--accent);
+    font-weight: 700;
+    font-size: 0.9375rem;
+    align-self: center;
+  }
+  .chap:hover .chap__n {
+    background: var(--accent);
+    color: var(--paper);
+  }
+  .chap__text {
+    display: grid;
+    gap: var(--space-1);
+    min-width: 0;
+  }
+  .chap__title {
+    font-family: var(--font-naskh);
+    font-weight: 700;
+    font-size: var(--step-1);
+    line-height: 1.6;
+  }
+  .contents__list[dir='ltr'] .chap__title {
+    font-family: var(--font-serif);
+    line-height: 1.35;
+  }
+  .chap__ex {
+    color: var(--ink-3);
+    font-size: var(--step--1);
+    line-height: 1.8;
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    line-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+  }
+  .chap__meta {
+    white-space: nowrap;
+  }
+  @media (max-width: 40rem) {
+    .chap {
+      grid-template-columns: 2rem minmax(0, 1fr);
+    }
+    .chap__meta {
+      grid-column: 2;
+    }
+  }
+
   /* ---------- The same book in other languages ---------- */
   .editions {
     margin-block-start: var(--space-7);
   }
   .editions__title {
-    font-family: var(--font-sans);
-    font-size: var(--step--1);
-    font-weight: 600;
-    color: var(--ink-3);
-    margin-block-end: var(--space-3);
+    margin-block-end: var(--space-4);
   }
   .editions__list {
     list-style: none;
@@ -656,16 +792,11 @@ const heading = gloss ? `${edition.title} (${gloss})` : edition.title;
     align-items: center;
     gap: var(--space-4);
     height: 100%;
-    padding: var(--space-3) var(--space-4);
-    border: 1px solid var(--rule);
-    border-radius: 6px;
-    background: var(--paper-2);
+    padding: var(--space-4);
     color: inherit;
     text-decoration: none;
-    transition: border-color 0.15s, transform 0.2s;
   }
   .edition:hover {
-    border-color: var(--accent);
     color: inherit;
     transform: translateY(-2px);
   }

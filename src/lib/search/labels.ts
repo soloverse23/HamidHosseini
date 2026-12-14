@@ -17,6 +17,7 @@ export function searchCtx(locale: Locale): Ctx {
       verses: s.quran.verses('{n}'),
       notTranslated: s.quran.notTranslated,
       episode: s.episode('{n}'),
+      chapter: s.books.text.chapterN('{n}'),
       on: s.search.on('{p}'),
       work: {
         book: s.books.books,

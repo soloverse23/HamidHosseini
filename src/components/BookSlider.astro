@@ -1,8 +1,7 @@
 ---
 // The top of the library: one full-width slide per book whose edition in the
 // reader's language has a designed cover, the featured book first. Each slide
-// is built from the cover itself: the book in 3D, and the cover blurred into
-// the light behind it. With one slide there is nothing to turn; with none
+// stands on the lapis band of the home page, lit by its own cover's colour. With one slide there is nothing to turn; with none
 // (no designed cover in this language) the slider is not drawn at all.
 import { editionFor, slidesFor, type Book } from '../lib/books';
 import { LOCALE_META, type Locale } from '../i18n/locales';
@@ -11,6 +10,7 @@ import { num, year } from '../lib/format';
 import { href } from '../lib/paths';
 import BookCover from './BookCover.astro';
 import Icon from './Icon.astro';
+import '../styles/lapis.css';
 
 interface Props {
   locale: Locale;
@@ -21,12 +21,16 @@ const slides = slidesFor(locale);
 const pick = (l?: Partial<Record<Locale, string>>) => (l ? (l[locale] ?? l.en ?? Object.values(l)[0]) : undefined);
 const page = (b: Book) => href(locale, `books/${b.id}`);
 const many = slides.length > 1;
+/* Where a slide's cover stands in the deck on wide screens: in front, one or
+   two steps behind, or just gone by. */
+const posOf = (i: number) => (i < 3 ? String(i) : i === slides.length - 1 ? 'prev' : undefined);
+const two = new Intl.NumberFormat(LOCALE_META[locale].intl, { minimumIntegerDigits: 2, useGrouping: false });
 ---
 
 {
   slides.length > 0 && (
     <section
-      class="slider"
+      class="slider lapis"
       aria-roledescription="carousel"
       aria-label={s.books.books}
       data-slider
@@ -43,12 +47,13 @@ const many = slides.length > 1;
             aria-label={s.books.slideOf(num(locale, i + 1), num(locale, slides.length))}
             aria-hidden={i === 0 ? undefined : 'true'}
             data-active={i === 0 ? '' : undefined}
+            data-pos={posOf(i)}
             style={`--tone: ${edition.tone}`}
           >
-            <img class="slide__bg" src={edition.cover} alt="" aria-hidden="true" loading={i === 0 ? 'eager' : 'lazy'} />
+            <div class="lapis__glow" aria-hidden="true"></div>
             <div class="wrap slide__inner">
               <a class="slide__cover" href={page(b)} tabindex="-1" aria-hidden="true">
-                <BookCover edition={edition} eager={i === 0} flat />
+                <BookCover edition={edition} eager={i < 3} flat />
               </a>
               <div class="slide__body">
                 <p class="slide__eyebrow">
@@ -79,6 +84,10 @@ const many = slides.length > 1;
 
       {many && (
         <div class="slider__nav wrap">
+          <p class="slider__count num" aria-hidden="true">
+            <b data-slide-no>{two.format(1)}</b>
+            <span>{two.format(slides.length)}</span>
+          </p>
           <ol class="slider__dots">
             {slides.map((_, i) => (
               <li>
@@ -101,8 +110,8 @@ const many = slides.length > 1;
 }
 
 <script>
-  // Turns the slides: on its own every few seconds, by the dots,
-  // by swiping, and by the arrow keys. It holds still while a reader is
+  // Turns the slides: on its own every few seconds, by the dots, by the
+  // covers waiting behind the front one, by swiping, and by the arrow keys. It holds still while a reader is
   // pointing at it, has focus in it, or cannot see it.
   const slider = document.querySelector<HTMLElement>('[data-slider]');
   const slides = slider ? [...slider.querySelectorAll<HTMLElement>('[data-slide]')] : [];
@@ -114,6 +123,8 @@ const many = slides.length > 1;
     let held = false;
     let seen = true;
     let timer = 0;
+    const count = slider.querySelector<HTMLElement>('[data-slide-no]');
+    const two = new Intl.NumberFormat(slider.dataset.intl, { minimumIntegerDigits: 2, useGrouping: false });
 
     const go = (to: number) => {
       at = (to + slides.length) % slides.length;
@@ -121,9 +132,14 @@ const many = slides.length > 1;
         const on = i === at;
         el.toggleAttribute('data-active', on);
         el.setAttribute('aria-hidden', String(!on));
+        const d = (i - at + slides.length) % slides.length;
+        if (d < 3) el.dataset.pos = String(d);
+        else if (d === slides.length - 1) el.dataset.pos = 'prev';
+        else delete el.dataset.pos;
         for (const a of el.querySelectorAll<HTMLElement>('a.slide__read, a.slide__more')) a.tabIndex = on ? 0 : -1;
       });
       dots.forEach((d, i) => (i === at ? d.setAttribute('aria-current', 'true') : d.removeAttribute('aria-current')));
+      if (count) count.textContent = two.format(at + 1);
       schedule();
     };
     const schedule = () => {
@@ -133,6 +149,14 @@ const many = slides.length > 1;
     };
 
     dots.forEach((d, i) => d.addEventListener('click', () => go(i)));
+    // A cover waiting behind the front one brings its own slide forward.
+    slides.forEach((el, i) =>
+      el.querySelector('.slide__cover')?.addEventListener('click', (e) => {
+        if (i === at) return;
+        e.preventDefault();
+        go(i);
+      }),
+    );
     slider.addEventListener('keydown', (e) => {
       if (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight') return;
       const forward = (e.key === 'ArrowRight') !== rtl;
@@ -180,8 +204,6 @@ const many = slides.length > 1;
     min-height: clamp(24rem, 62svh, 32rem);
     overflow: hidden;
     isolation: isolate;
-    color: #f4efe4;
-    background: #12110e;
   }
   .slide {
     --cover-h: clamp(15rem, 44svh, 21rem);
@@ -191,7 +213,6 @@ const many = slides.length > 1;
     display: grid;
     align-items: center;
     padding-block: var(--space-6) calc(var(--space-6) + 1.5rem);
-    background: var(--tone);
     opacity: 0;
     visibility: hidden;
     transition:
@@ -204,34 +225,13 @@ const many = slides.length > 1;
     transition: opacity 0.9s ease;
     z-index: 1;
   }
-  /* The cover again, blown up and blurred into light and colour. */
-  .slide__bg {
-    position: absolute;
-    inset: -12%;
-    width: 124%;
-    height: 124%;
-    max-width: none;
-    object-fit: cover;
-    filter: blur(48px) saturate(1.35);
-    opacity: 0.75;
-    transform: scale(1.08);
-    transition: transform 8s ease-out;
-    z-index: -1;
+  .slide .lapis__glow {
+    inset-inline: 0;
+    transition: opacity 1.2s ease;
+    opacity: 0;
   }
-  .slide[data-active] .slide__bg {
-    transform: scale(1);
-  }
-  .slide::before {
-    content: '';
-    position: absolute;
-    inset: 0;
-    z-index: -1;
-    background:
-      linear-gradient(to var(--shade-to, right), rgb(10 9 8 / 0.15), rgb(10 9 8 / 0.55) 55%, rgb(10 9 8 / 0.75)),
-      linear-gradient(to top, rgb(10 9 8 / 0.55), transparent 40%);
-  }
-  :root[dir='rtl'] .slide {
-    --shade-to: left;
+  .slide[data-active] .lapis__glow {
+    opacity: 0.55;
   }
   .slide__inner {
     display: grid;
@@ -298,8 +298,8 @@ const many = slides.length > 1;
   .slide__flag {
     padding: 0.15em 0.75em;
     border-radius: 999px;
-    background: #f4efe4;
-    color: #1d1a15;
+    background: var(--gold);
+    color: #13325e;
     font-weight: 600;
     font-size: 0.75rem;
     letter-spacing: 0.04em;
@@ -308,7 +308,11 @@ const many = slides.length > 1;
     font-size: clamp(2.25rem, 1.5rem + 2.6vw, 3.5rem);
     line-height: 1.15;
     justify-self: stretch;
-    text-shadow: 0 2px 30px rgb(0 0 0 / 0.35);
+  }
+  :root[dir='rtl'] .slide__title {
+    font-family: var(--font-persian);
+    font-weight: 700;
+    line-height: 1.4;
   }
   .slide__title a {
     color: inherit;
@@ -337,8 +341,8 @@ const many = slides.length > 1;
     gap: 0.55em;
     padding: 0.85em 1.7em;
     border-radius: 999px;
-    background: #f4efe4;
-    color: #1d1a15;
+    background: var(--on);
+    color: #13325e;
     font-weight: 600;
     text-decoration: none;
     box-shadow: 0 14px 30px -14px rgb(0 0 0 / 0.7);
@@ -348,7 +352,7 @@ const many = slides.length > 1;
   }
   .slide__read:hover {
     background: #fff;
-    color: #1d1a15;
+    color: #0b1f3d;
     transform: translateY(-2px);
   }
   .slide__read :global(svg),
@@ -422,7 +426,166 @@ const many = slides.length > 1;
     }
   }
 
+  .slider__count {
+    display: none;
+  }
+
+  /* ---------- Wide screens: a deck of covers ----------
+     Every slide stays in place. The front cover stands whole; the next two
+     lean out behind it, towards the edge, and come forward in turn, while the
+     one that has had its turn slips away towards the words. */
+  @media not (max-width: 52rem) {
+    .slider {
+      --out: -1;
+      --glow-x: 26%;
+    }
+    :root[dir='rtl'] .slider {
+      --out: 1;
+      --glow-x: 74%;
+    }
+    .slide,
+    .slide[data-active] {
+      --cover-w: clamp(11rem, 19vw, 17rem);
+      opacity: 1;
+      visibility: visible;
+      z-index: auto;
+      transition: none;
+      pointer-events: none;
+    }
+    .slide__body {
+      visibility: hidden;
+      transition: visibility 0s linear 0.35s;
+    }
+    .slide[data-active] .slide__body {
+      visibility: visible;
+      pointer-events: auto;
+      transition: none;
+    }
+    .slide__body > * {
+      transition:
+        opacity 0.3s ease,
+        transform 0.3s ease;
+    }
+    .slide[data-active] .slide__body > * {
+      transition:
+        opacity 0.7s ease 0.3s,
+        transform 0.8s cubic-bezier(0.2, 0.75, 0.25, 1) 0.3s;
+    }
+    .slide[data-active] .slide__body > :nth-child(2) {
+      transition-delay: 0.38s;
+    }
+    .slide[data-active] .slide__body > :nth-child(3) {
+      transition-delay: 0.46s;
+    }
+    .slide[data-active] .slide__body > :nth-child(n + 4) {
+      transition-delay: 0.54s;
+    }
+    .slide .slide__cover :global(.b3d) {
+      z-index: 0;
+      transform-origin: 50% 100%;
+      transform: translateX(calc(var(--out) * 88%)) rotate(calc(var(--out) * 14deg)) scale(0.62);
+      opacity: 0;
+      visibility: hidden;
+      filter: brightness(0.3);
+      cursor: pointer;
+      transition:
+        transform 0.95s cubic-bezier(0.2, 0.75, 0.25, 1),
+        opacity 0.6s ease,
+        filter 0.95s ease,
+        visibility 0s linear 0.95s;
+    }
+    .slide[data-pos] .slide__cover :global(.b3d) {
+      visibility: visible;
+      transition:
+        transform 0.95s cubic-bezier(0.2, 0.75, 0.25, 1),
+        opacity 0.6s ease,
+        filter 0.95s ease;
+    }
+    .slide[data-pos='0'] .slide__cover :global(.b3d) {
+      z-index: 3;
+      transform: none;
+      opacity: 1;
+      filter: none;
+      pointer-events: auto;
+    }
+    .slide[data-pos='1'] .slide__cover :global(.b3d) {
+      z-index: 2;
+      transform: translateX(calc(var(--out) * 34%)) rotate(calc(var(--out) * 5deg)) scale(0.87);
+      opacity: 1;
+      filter: brightness(0.62);
+      pointer-events: auto;
+    }
+    .slide[data-pos='2'] .slide__cover :global(.b3d) {
+      z-index: 1;
+      transform: translateX(calc(var(--out) * 63%)) rotate(calc(var(--out) * 10deg)) scale(0.75);
+      opacity: 1;
+      filter: brightness(0.4);
+      pointer-events: auto;
+    }
+    .slide[data-pos='1'] .slide__cover :global(.b3d):hover,
+    .slide[data-pos='2'] .slide__cover :global(.b3d):hover {
+      filter: brightness(0.85);
+    }
+    .slide[data-pos='prev'] .slide__cover :global(.b3d) {
+      z-index: 4;
+      transform: translateX(calc(var(--out) * -42%)) rotate(calc(var(--out) * -5deg)) scale(1.05);
+    }
+
+    /* The foot: which book of how many, and a line for each that fills
+       while its book is in front. */
+    .slider__nav {
+      gap: var(--space-4);
+    }
+    .slider__count {
+      display: flex;
+      align-items: baseline;
+      gap: 0.5em;
+      font-size: var(--step--1);
+      color: rgb(244 239 228 / 0.6);
+    }
+    .slider__count b {
+      font-size: var(--step-1);
+      font-weight: 700;
+      color: var(--gold);
+    }
+    .slider__count span::before {
+      content: '/';
+      margin-inline-end: 0.5em;
+    }
+    .slider__dots {
+      flex: 1;
+      gap: 0.375rem;
+    }
+    .slider__dots li {
+      flex: 1;
+    }
+    .slider__dot {
+      width: 100%;
+    }
+    .slider__dot span {
+      height: 2px;
+    }
+    .slider__dot:hover span {
+      background: rgb(244 239 228 / 0.6);
+    }
+    .slider__dot[aria-current] span::after {
+      background: var(--gold);
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .slide,
+    .slide__body > *,
+    .slide .slide__cover :global(.b3d) {
+      transition: none !important;
+    }
+  }
+
   @media (max-width: 52rem) {
+    .slider,
+    :root[dir='rtl'] .slider {
+      --glow-x: 50%;
+    }
     .slider {
       min-height: 0;
     }
@@ -433,9 +596,6 @@ const many = slides.length > 1;
       --cover-w: 9rem;
       padding-block: var(--space-5) calc(var(--space-4) + 2rem);
       align-items: center;
-    }
-    .slide::before {
-      background: linear-gradient(to bottom, rgb(10 9 8 / 0.1), rgb(10 9 8 / 0.6) 45%, rgb(10 9 8 / 0.8));
     }
     .slide__inner {
       grid-template-columns: 1fr;
@@ -476,11 +636,6 @@ const many = slides.length > 1;
     }
     .slider__nav {
       justify-content: center;
-    }
-  }
-  @media (prefers-reduced-motion: reduce) {
-    .slide__bg {
-      transition: none;
     }
   }
 </style>

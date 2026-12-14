@@ -1,7 +1,8 @@
 ---
 import '@fontsource/amiri-quran/400.css';
+import BookCover from '../../components/BookCover.astro';
 import Icon from '../../components/Icon.astro';
-import Mark from '../../components/Mark.astro';
+import { editionFor, shelfFor } from '../../lib/books';
 import SearchField from '../../components/SearchField.astro';
 import Timeline from '../../components/Timeline.astro';
 import YouTubePlayer from '../../components/YouTubePlayer.astro';
@@ -69,10 +70,21 @@ const featRest = !feat ? '' : !featNote ? feat.text : feat.text.includes('\n') ?
 const featBody = featRest ? excerpt(strip(featRest), 520) : '';
 const featTopic = feat ? topicsOf(feat)[0] : undefined;
 
+/* Books with a cover, in the reader's language when there is one: three
+   stand in the cover band on wide screens, the rest make the shelf row. */
+const covered = shelfFor(locale)
+  .map((book) => ({ book, ...editionFor(book, locale) }))
+  .filter((b) => b.edition.cover);
+const shelf = covered.slice(0, 7);
+const fan = covered.slice(0, 7);
+/* Where a cover stands in the deck: in the middle, leaning at either side, or waiting behind. */
+const fanPos = (i: number) => (i === 0 ? '0' : i === 1 ? '1' : i === fan.length - 1 ? 'prev' : undefined);
+
 /* Now: Quran */
 const nowSurah = quranNow ? surahs[quranNow.surah - 1] : undefined;
 const nowVerse = quranNow ? quranFa.surahs[quranNow.surah]?.[quranNow.ayah] : undefined;
 const nowArabic = quranNow ? arabic[quranNow.surah]?.[quranNow.ayah - 1] : undefined;
+const arNum = (x: number) => new Intl.NumberFormat('ar-EG').format(x);
 const surahName = (m: (typeof surahs)[number]) => (locale === 'fa' ? m.fa : locale === 'ar' ? m.ar : m.translit);
 
 /* Now: the newest episode that exists in the reader's language */
@@ -81,12 +93,32 @@ const localeEps = episodesIn(locale);
 const ep = localeEps[0];
 const epVersions = ep ? order.flatMap((k) => (ep[k] ? [ep[k]] : [])) : [];
 const [epMain] = epVersions;
+/* The three before it, in the reader's language first */
+const earlier = localeEps.slice(1, 4).flatMap((e) => {
+  const v = order.map((k) => e[k]).find(Boolean);
+  return v ? [{ n: e.n, v }] : [];
+});
 
 /* Now: short videos */
 const shortPool = [...tiktok.items, ...shorts]
   .filter((v) => contentLang(v) === locale)
   .sort((a, b) => b.date.localeCompare(a.date))
   .slice(0, 4);
+
+/* Cover showcase: the books, then what to watch and where to follow, all in
+   the reader's language: their newest episode, their short videos and
+   their own channels. */
+const heroShorts = shortPool.slice(0, 2);
+const byReach = (a: (typeof CHANNELS)[number], b: (typeof CHANNELS)[number]) => (b.followers ?? 0) - (a.followers ?? 0);
+const ownChannels = CHANNELS.filter((c) => c.lang === locale).sort(byReach);
+const slides: { key: string; label: string; icon: 'book' | 'play' }[] = [
+  ...(fan.length ? [{ key: 'books', label: s.books.books, icon: 'book' as const }] : []),
+  ...(ep && epMain ? [{ key: 'media', label: u.watchFollow, icon: 'play' as const }] : []),
+];
+/* The rail beside the timeline: only the reader's own channels */
+const railChannels = ownChannels.length ? ownChannels : CHANNELS;
+/* Quran ring: circumference of r=52 */
+const ringDash = ((totalTranslated / 6236) * 2 * Math.PI * 52).toFixed(1);
 
 /* Timeline: the first ten days; later windows load on demand */
 const first = timeline(locale)[0];
@@ -137,59 +169,131 @@ const jsonLd = [
 ---
 
 <Base locale={locale} path="" description={s.homeDescription} jsonLd={jsonLd}>
-  <!-- ============ Hero ============ -->
+  <!-- ============ Cover: name, search and a showcase of the work ============ -->
   <section class="wrap hero">
-    <div class="hero__intro">
-      <Mark size={220} class="hero__mark" />
-      <h1 class="hero__name">{s.name}</h1>
-      <p class="hero__tag">{s.tagline}</p>
+    <div class="cover">
+      <div class="cover__intro">
+        <h1 class="cover__name">{s.name}</h1>
+        <p class="cover__tag">{s.tagline}</p>
+        {
+          locale === 'fa' ? (
+            <p class="cover__actions">
+              <a class="btn btn--primary" href={href(locale, 'notes')}>
+                {u.readNotes}
+                <Icon name="arrow" class="flip" />
+              </a>
+              <a class="btn" href={href(locale, 'quran')}>
+                <Icon name="book" />
+                {u.openQuran}
+              </a>
+            </p>
+          ) : (
+            // Readers in the other languages mostly come to learn about Islam:
+            // the video series and a place to ask come first.
+            <p class="cover__actions">
+              <a class="btn btn--primary" href={href(locale, 'series/islam-why-how')}>
+                <Icon name="play" />
+                {s.qa.watch}
+              </a>
+              <a class="btn" href={muin.url} rel="noopener" target="_blank">
+                {s.qa.ask}
+                <Icon name="arrow" class="flip" />
+              </a>
+            </p>
+          )
+        }
+        <SearchField locale={locale} class="cover__search" />
+      </div>
+
       {
-        locale === 'fa' ? (
-          // On wide screens the section bar under the hero leads to both.
-          <p class="hero__actions hero__actions--nav">
-            <a class="btn btn--primary" href={href(locale, 'notes')}>
-              {u.readNotes}
-              <Icon name="arrow" class="flip" />
-            </a>
-            <a class="btn" href={href(locale, 'quran')}>
-              <Icon name="book" />
-              {u.openQuran}
-            </a>
-          </p>
-        ) : (
-          // Readers in the other languages mostly come to learn about Islam:
-          // the video series and a place to ask come first.
-          <p class="hero__actions">
-            <a class="btn btn--primary" href={href(locale, 'series/islam-why-how')}>
-              <Icon name="play" />
-              {s.qa.watch}
-            </a>
-            <a class="btn" href={muin.url} rel="noopener" target="_blank">
-              {s.qa.ask}
-              <Icon name="arrow" class="flip" />
-            </a>
-          </p>
+        slides.length > 0 && (
+          <div class="show" data-show>
+            <div class="show__stage">
+              {fan.length > 0 && (
+                <div class="show__slide show__slide--books" id="show-books" role="tabpanel" data-slide="books" data-active={slides[0].key === 'books' ? '' : undefined}>
+                  {fan.map(({ book, edition }, i) => (
+                    <a class="fan" data-pos={fanPos(i)} href={href(locale, `books/${book.id}`)} aria-label={edition.title}>
+                      <BookCover edition={edition} eager={fanPos(i) !== undefined} flat />
+                    </a>
+                  ))}
+                </div>
+              )}
+              {ep && epMain && (
+                <div class="show__slide show__slide--media" id="show-media" role="tabpanel" data-slide="media" data-active={slides[0].key === 'media' ? '' : undefined}>
+                  <div class="screens">
+                    <a class="vid vid--main" href={href(locale, `videos/${ep.n}`)}>
+                      <img src={`https://i.ytimg.com/vi/${epMain.id}/hqdefault.jpg`} alt="" loading="lazy" decoding="async" />
+                      <span class="vid__play" aria-hidden="true"><Icon name="play" /></span>
+                      <span class="vid__cap">
+                        <b>{s.episode(n(ep.n))}</b>
+                        <span class="clamp-2" lang={epMain.lang} dir={dirOf(epMain.lang)}>{withoutEpisodeNo(epMain.title)}</span>
+                      </span>
+                    </a>
+                    {heroShorts.map((v, i) => (
+                      <a class={`vid vid--short vid--s${i}`} href={v.url} rel="noopener" target="_blank" title={clipTitle(v) || undefined}>
+                        <img src={v.media[0]?.src} alt="" loading="lazy" decoding="async" />
+                        {v.views ? <span class="vid__views"><Icon name="play" />{compact(locale, v.views)}</span> : null}
+                      </a>
+                    ))}
+                  </div>
+                  {ownChannels.length > 0 && (
+                    <div class="follow-at">
+                    <ul class:list={['follow', { 'follow--one': ownChannels.length === 1 }]}>
+                      {ownChannels.map((c) => (
+                        <li style={`--brand:${c.brand}`}>
+                          <a href={c.url} rel="me noopener" target="_blank">
+                            <span class="follow__icon"><Icon name={c.platform} /></span>
+                            <span class="follow__text">
+                              <span class="follow__n num">{c.followers ? compact(locale, c.followers) : n(c.count)}</span>
+                              <span class="follow__name">{ownChannels.length === 1 ? c.name : c.label}</span>
+                            </span>
+                          </a>
+                        </li>
+                      ))}
+                    </ul>
+                    </div>
+                  )}
+                </div>
+              )}
+            </div>
+            {slides.length > 1 && (
+              <div class="show__tabs" role="tablist" aria-label={u.sections}>
+                {slides.map((sl, i) => (
+                  <button type="button" role="tab" aria-controls={`show-${sl.key}`} aria-selected={i === 0 ? 'true' : 'false'} data-to={sl.key}>
+                    <Icon name={sl.icon} />
+                    <span>{sl.label}</span>
+                    <span class="show__bar" aria-hidden="true"></span>
+                  </button>
+                ))}
+              </div>
+            )}
+          </div>
         )
       }
-      <SearchField locale={locale} class="hero__search" />
     </div>
 
+    <!-- The nav is the slot that keeps the card's place in the page; on wide
+         screens the card inside it docks under the header (see the script). -->
     <nav class="quick" aria-label={u.sections}>
-      <ul>
-        {quick.map((q) => (
-          <li>
-            <a href={href(locale, q.key)}>
-              <span class="quick__icon"><Icon name={q.icon} /></span>
-              <span class="quick__title">{q.title}</span>
-              {q.count && <span class="quick__count">{q.count}</span>}
-            </a>
-          </li>
-        ))}
-      </ul>
+      <div class="quick__card">
+        <ul>
+          {quick.map((q) => (
+            <li>
+              <a href={href(locale, q.key)}>
+                <span class="quick__icon"><Icon name={q.icon} /></span>
+                <span class="quick__title">{q.title}</span>
+                {q.count && <span class="quick__count">{q.count}</span>}
+              </a>
+            </li>
+          ))}
+        </ul>
+      </div>
     </nav>
+  </section>
 
-    {
-      feat && (
+  {
+    feat && (
+      <section class="wrap">
         <article class="feature">
           <p class="feature__label">
             <span>{feat.pinned ? u.pinned : feat.source === 'youtube' ? u.featuredVideo : u.featured}</span>
@@ -197,9 +301,7 @@ const jsonLd = [
               {date(locale, feat.date, 'short')}
             </time>
           </p>
-          <span class="feature__quote" aria-hidden="true">
-            ❝
-          </span>
+          <span class="feature__quote" aria-hidden="true">❝</span>
           <h2 class="feature__title x" lang={contentLang(feat)} dir={dirOf(contentLang(feat))} data-tr>
             <a href={featHref} rel={featExternal ? 'noopener' : undefined} target={featExternal ? '_blank' : undefined}>{featTitle}</a>
           </h2>
@@ -216,9 +318,9 @@ const jsonLd = [
             {featTopic && <a class="feature__topic" href={href(locale, `notes/topic/${featTopic}`)}>{s.topics[featTopic]}</a>}
           </p>
         </article>
-      )
-    }
-  </section>
+      </section>
+    )
+  }
 
   {
     paths.length > 0 && (
@@ -246,54 +348,69 @@ const jsonLd = [
     )
   }
 
-  <!-- ============ Foundation and projects ============ -->
-  <section class="wrap found" aria-labelledby="found-title">
-    <div class="block-head">
-      <h2 id="found-title">{s.about.projects}</h2>
-      <a class="more" href={href(locale, 'about#projects')}>{s.viewAll}<Icon name="chevron" class="flip" /></a>
-    </div>
-    <ul class="found__grid">
-      {PROJECTS.map((p) => (
-        <li class:list={['found__item', { 'found__item--lead': p === FOUNDATION }]}>
-          <h3 class="found__name">
-            <a href={p.url} rel="noopener" target="_blank">{p.name[locale] ?? p.name.en}</a>
-          </h3>
-          <p class="found__desc">{p.description[locale] ?? p.description.en}</p>
-          <p class="found__links">
-            <a class="link-arrow" href={p.url} rel="noopener" target="_blank" dir="ltr">
-              {new URL(p.url).host}
-              <Icon name="external" />
-            </a>
-            {p.appUrl && (
-              <a class="link-arrow" href={p.appUrl} rel="noopener" target="_blank">
-                {s.about.openApp}
-                <Icon name="arrow" class="flip" />
-              </a>
-            )}
-          </p>
-        </li>
-      ))}
-    </ul>
-  </section>
-
-  <!-- ============ Now ============ -->
+  <!-- ============ Now: bento of the newest episode, the Quran and short videos ============ -->
   <section class="wrap now" aria-labelledby="now-title">
     <div class="block-head">
-      <h2 id="now-title">{u.now}</h2>
+      <h2 id="now-title"><span class="live" aria-hidden="true"></span>{u.now}</h2>
     </div>
-    <div class="now-grid">
-      <article class="panel panel--quran">
-        <header class="panel__head">
+    <div class="bento">
+      {
+        ep && epMain && (
+          <article class="tile tile--ep">
+            <YouTubePlayer locale={locale} id={epMain.id} title={epMain.title ?? ''} duration={epMain.media[0]?.duration} lang={epMain.lang} />
+            <div class="tile__body">
+              <p class="tile__kicker">
+                <Icon name="youtube" />
+                <span>{s.episode(n(ep.n))}</span>
+                <a href={href(locale, 'series/islam-why-how')}>{s.sections.videos.title}</a>
+              </p>
+              <h3 class="ep__title x" lang={epMain.lang} dir={dirOf(epMain.lang)} data-tr>
+                <a href={href(locale, `videos/${ep.n}`)}>{withoutEpisodeNo(epMain.title)}</a>
+              </h3>
+              {earlier.length > 0 && (
+                <ol class="eps">
+                  {earlier.map((e) => (
+                    <li>
+                      <a href={href(locale, `videos/${e.n}`)}>
+                        <img src={`https://i.ytimg.com/vi/${e.v.id}/mqdefault.jpg`} alt="" loading="lazy" decoding="async" />
+                        <span class="eps__text">
+                          <b>{s.episode(n(e.n))}</b>
+                          <span class="clamp-2" lang={e.v.lang} dir={dirOf(e.v.lang)}>{withoutEpisodeNo(e.v.title)}</span>
+                        </span>
+                      </a>
+                    </li>
+                  ))}
+                </ol>
+              )}
+              {epVersions.length > 1 && (
+                <p class="ep__langs">
+                  {epVersions.map((v) => (
+                    <a class="pill" href={v.url} rel="noopener" target="_blank"><Icon name="youtube" />{s.videos.langs[v.channel as YtLang]}</a>
+                  ))}
+                </p>
+              )}
+            </div>
+          </article>
+        )
+      }
+
+      <article class="tile tile--quran">
+        <header class="tile__head">
           <h3>{s.sections.quran.title}</h3>
           <a class="more" href={href(locale, 'quran')}>{s.viewAll}<Icon name="chevron" class="flip" /></a>
         </header>
-        <div class="q-total" role="progressbar" aria-valuemin="0" aria-valuemax="6236" aria-valuenow={totalTranslated} aria-label={s.quran.progress}>
-          <p class="q-count num">
-            {n(totalTranslated)}
-            <span> / {n(6236)}</span>
-            <b>{percent(locale, totalTranslated / 6236)}</b>
-          </p>
-          <span class="q-bar" style={`--p:${((totalTranslated / 6236) * 100).toFixed(2)}%`} />
+        <div class="q-sum" role="progressbar" aria-valuemin="0" aria-valuemax="6236" aria-valuenow={totalTranslated} aria-label={s.quran.progress}>
+          <span class="ring">
+            <svg viewBox="0 0 120 120" aria-hidden="true">
+              <circle class="ring__bg" cx="60" cy="60" r="52" />
+              <circle class="ring__fg" cx="60" cy="60" r="52" stroke-dasharray={`${ringDash} 400`} />
+            </svg>
+            <b class="num">{percent(locale, totalTranslated / 6236)}</b>
+          </span>
+          <span class="q-sum__text">
+            <span class="q-count num">{n(totalTranslated)}<span> / {n(6236)}</span></span>
+            <span class="meta">{s.quran.surahsDone(n(surahsDone))}</span>
+          </span>
         </div>
         {
           nowSurah && quranNow && nowVerse && (
@@ -302,8 +419,9 @@ const jsonLd = [
                 {u.latestVerse} · {surahName(nowSurah)} {n(nowSurah.n)}:{n(quranNow.ayah)}
               </span>
               {nowArabic && (
-                <span class="q-verse__ar clamp-2" lang="ar" dir="rtl" translate="no">
+                <span class:list={['q-verse__ar', { 'is-long': nowArabic.length > 150 }]} lang="ar" dir="rtl" translate="no">
                   {nowArabic}
+                  {nowArabic.length <= 150 && <span class="q-verse__no">﴿{arNum(quranNow.ayah)}﴾</span>}
                 </span>
               )}
               <span class="q-verse__fa x clamp-3" lang="fa" dir="rtl" data-tr>
@@ -314,33 +432,14 @@ const jsonLd = [
         }
       </article>
 
-      {
-        ep && epMain && (
-          <article class="panel panel--episode">
-            <header class="panel__head">
-              <h3>{s.episode(n(ep.n))}</h3>
-              <a class="more" href={href(locale, `videos/${ep.n}`)}>{s.sections.videos.title}<Icon name="chevron" class="flip" /></a>
-            </header>
-            <YouTubePlayer locale={locale} id={epMain.id} title={epMain.title ?? ''} duration={epMain.media[0]?.duration} lang={epMain.lang} />
-            <p class="ep__title x" lang={epMain.lang} dir={dirOf(epMain.lang)} data-tr>{withoutEpisodeNo(epMain.title)}</p>
-            <p class="ep__langs">
-              {epVersions.map((v) => (
-                <a class="pill" href={v.url} rel="noopener" target="_blank"><Icon name="youtube" />{s.videos.langs[v.channel as YtLang]}</a>
-              ))}
-            </p>
-          </article>
-        )
-      }
-
       {shortPool.length > 0 && (
-      <article class="panel panel--shorts">
-        <header class="panel__head">
-          <h3>{u.shortsTitle}</h3>
-          <a class="more" href={href(locale, 'shorts')}>{s.viewAll}<Icon name="chevron" class="flip" /></a>
-        </header>
-        <ul class="shorts4">
-          {
-            shortPool.map((v) => (
+        <article class="tile tile--shorts">
+          <header class="tile__head">
+            <h3>{u.shortsTitle}</h3>
+            <a class="more" href={href(locale, 'shorts')}>{s.viewAll}<Icon name="chevron" class="flip" /></a>
+          </header>
+          <ul class="shorts4">
+            {shortPool.map((v) => (
               <li>
                 <a class="frame frame--9x16" href={v.url} rel="noopener" target="_blank" title={clipTitle(v) || undefined}>
                   <img src={v.media[0]?.src} alt="" loading="lazy" decoding="async" />
@@ -350,16 +449,56 @@ const jsonLd = [
                   {v.views ? <span class="frame__badge">{compact(locale, v.views)}</span> : null}
                 </a>
               </li>
-            ))
-          }
-        </ul>
-      </article>
+            ))}
+          </ul>
+        </article>
       )}
     </div>
   </section>
 
+  <!-- ============ Books ============ -->
+  {
+    shelf.length > 0 && (
+      <section class="wrap shelf" aria-labelledby="shelf-title">
+        <div class="block-head">
+          <h2 id="shelf-title">{s.books.books}</h2>
+          <a class="more" href={href(locale, 'writings')}>{s.viewAll}<Icon name="chevron" class="flip" /></a>
+        </div>
+        <ul class="shelf__row">
+          {shelf.map(({ book, edition }) => (
+            <li>
+              <a class="shelf__book" href={href(locale, `books/${book.id}`)}>
+                <span class="shelf__cover"><BookCover edition={edition} /></span>
+                <span class="shelf__title" lang={edition.lang} dir={edition.dir}>{edition.title}</span>
+              </a>
+            </li>
+          ))}
+        </ul>
+      </section>
+    )
+  }
+
+  <!-- ============ Foundation and projects: one slim strip ============ -->
+  <section class="wrap found" aria-labelledby="found-title">
+    <h2 id="found-title" class="found__label">
+      <a href={href(locale, 'about#projects')}>{s.about.projects}</a>
+    </h2>
+    <ul class="found__row">
+      {PROJECTS.map((p) => (
+        <li>
+          <a class:list={['found__item', { 'found__item--lead': p === FOUNDATION }]} href={p.url} rel="noopener" target="_blank">
+            <span class="found__name">{p.name[locale] ?? p.name.en}</span>
+            <span class="found__desc">{p.description[locale] ?? p.description.en}</span>
+            <span class="found__host" dir="ltr">{new URL(p.url).host}<Icon name="external" /></span>
+          </a>
+        </li>
+      ))}
+    </ul>
+  </section>
+
   <!-- ============ Timeline ============ -->
-  <section class="wrap timeline" id="latest" aria-labelledby="tl-title" data-locale={locale} data-intl={LOCALE_META[locale].intl}>
+  <div class="wrap stream">
+  <section class="timeline" id="latest" aria-labelledby="tl-title" data-locale={locale} data-intl={LOCALE_META[locale].intl}>
     <div class="tl-bar">
       <div class="tl-bar__title">
         <h2 id="tl-title">{u.fromAll}</h2>
@@ -415,15 +554,16 @@ const jsonLd = [
     </div>
   </section>
 
-  <!-- ============ Channels (compact) ============ -->
-  <section class="wrap channels" aria-labelledby="ch-title">
+  <!-- ============ Beside the timeline on wide screens: channels and sections ============ -->
+  <aside class="rail">
+  <section class="channels" aria-labelledby="ch-title">
     <div class="channels__head">
       <h2 id="ch-title">{u.channels}</h2>
       <p class="sync"><span class="live" aria-hidden="true"></span>{u.synced}</p>
     </div>
     <ul class="chs">
       {
-        CHANNELS.map((c) => (
+        railChannels.map((c) => (
           <li class={`ch is-${c.platform}`} style={`--brand:${c.brand}`}>
             <a class="ch__main" href={c.url} rel="me noopener" target="_blank">
               <span class="ch__icon">
@@ -463,7 +603,7 @@ const jsonLd = [
   </section>
 
   <!-- ============ Index ============ -->
-  <section class="wrap index" aria-labelledby="idx-title">
+  <section class="index" aria-labelledby="idx-title">
     <div class="block-head">
       <h2 id="idx-title">{u.sections}</h2>
     </div>
@@ -485,6 +625,8 @@ const jsonLd = [
       }
     </ol>
   </section>
+  </aside>
+  </div>
 </Base>
 
 <script>
@@ -616,153 +758,145 @@ const jsonLd = [
     setNext(view.next, view.to);
     if (range && view.range) range.textContent = view.range;
   });
+  // Cover showcase: books, videos, channels. Each tab's line fills over six
+  // seconds and then hands over to the next; hovering or focusing pauses it.
+  const show = document.querySelector<HTMLElement>('[data-show]');
+  const tabs = [...(show?.querySelectorAll<HTMLButtonElement>('.show__tabs [data-to]') ?? [])];
+  function showSlide(key: string) {
+    show?.querySelectorAll<HTMLElement>('[data-slide]').forEach((el) => el.toggleAttribute('data-active', el.dataset.slide === key));
+    tabs.forEach((t) => t.setAttribute('aria-selected', String(t.dataset.to === key)));
+  }
+  // The deck of covers turns by itself: every few seconds the next book steps
+  // into the middle and the one before it leans aside. It waits while a
+  // reader is pointing at it or the books are not the slide on show.
+  const deck = [...(show?.querySelectorAll<HTMLElement>('.fan') ?? [])];
+  if (show && deck.length > 1 && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
+    const books = deck[0].parentElement!;
+    let front = 0;
+    setInterval(() => {
+      if (document.hidden || show.matches(':hover, :focus-within') || !books.hasAttribute('data-active')) return;
+      front = (front + 1) % deck.length;
+      deck.forEach((el, i) => {
+        const d = (i - front + deck.length) % deck.length;
+        const pos = d === 0 ? '0' : d === 1 ? '1' : d === deck.length - 1 ? 'prev' : undefined;
+        if (pos) el.dataset.pos = pos;
+        else delete el.dataset.pos;
+      });
+    }, 2800);
+  }
+  if (show && tabs.length > 1) {
+    tabs.forEach((t) => t.addEventListener('click', () => showSlide(t.dataset.to!)));
+    tabs.forEach((t, i) =>
+      t.querySelector('.show__bar')?.addEventListener('animationend', () => showSlide(tabs[(i + 1) % tabs.length].dataset.to!)),
+    );
+    if (!matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      show.setAttribute('data-playing', '');
+      const pause = (on: boolean) => show.toggleAttribute('data-paused', on);
+      show.addEventListener('pointerenter', () => pause(true));
+      show.addEventListener('pointerleave', () => pause(false));
+      show.addEventListener('focusin', () => pause(true));
+      show.addEventListener('focusout', () => pause(false));
+    }
+  }
+
+  // ---------- Sections card: docks into the header on wide screens ----------
+  // The card scrolls with the page until it meets the header. From there it is
+  // held and, over the next RANGE px of scroll, rises into the header's main
+  // row, in the space between the nameplate and search, while the contents
+  // list there fades out: one bar, not two. --p (0 = card, 1 = in the header)
+  // follows the scroll with a little give, so it settles like something with
+  // weight. Scrolling back reverses it and the card comes away again.
+  {
+    const slot = document.querySelector<HTMLElement>('.quick');
+    const card = slot?.querySelector<HTMLElement>('.quick__card');
+    const head = document.querySelector<HTMLElement>('.site-header');
+    const bar = head?.querySelector<HTMLElement>('.mainbar');
+    const plate = head?.querySelector<HTMLElement>('.plate');
+    const tools = head?.querySelector<HTMLElement>('.mainbar__actions');
+    if (slot && card && head && bar && plate && tools) {
+      const wide = matchMedia('(min-width: 62rem)');
+      const calm = matchMedia('(prefers-reduced-motion: reduce)');
+      const RANGE = 140; // px of scroll the change takes
+      const EASE = 90; // ms; how closely --p follows the scroll
+      const GAP = 24; // px kept clear of the nameplate and search
+      let p = 0;
+      let docked = false;
+      let raf = 0;
+      let last = 0;
+      let first = true;
+
+      const lerp = (a: number, b: number, k: number) => a + (b - a) * k;
+      // Ease the geometry a little more than the colours, so the card
+      // travels most of the way before it finally gives up its shape.
+      const smooth = (k: number) => k * k * (3 - 2 * k);
+      const set = (k: string, v: number | string) => slot.style.setProperty(k, String(v));
+
+      const release = () => {
+        if (!docked) return;
+        docked = false;
+        p = 0;
+        slot.removeAttribute('data-docked');
+        slot.removeAttribute('style');
+        head.style.removeProperty('--dock');
+        head.removeAttribute('data-docked');
+      };
+
+      const frame = (now: number) => {
+        raf = 0;
+        if (!wide.matches) return release();
+        const hb = head.getBoundingClientRect().bottom;
+        const r = slot.getBoundingClientRect();
+        let t = Math.min(1, Math.max(0, (hb - r.top) / RANGE));
+        if (calm.matches) t = t > 0.5 ? 1 : 0;
+        if (first || calm.matches) p = t;
+        else p += (t - p) * (1 - Math.exp(-Math.min(64, now - last) / EASE));
+        first = false;
+        last = now;
+        if (Math.abs(t - p) < 0.002) p = t;
+
+        if (p > 0 || r.top < hb) {
+          if (!docked) {
+            docked = true;
+            slot.style.height = `${card.offsetHeight}px`;
+            slot.toggleAttribute('data-docked', true);
+          }
+          // Start: the card's own place, held at the header's foot.
+          // End: the header's main row, between the nameplate and search.
+          const h0 = slot.offsetHeight;
+          const mb = bar.getBoundingClientRect();
+          const a = plate.getBoundingClientRect();
+          const b = tools.getBoundingClientRect();
+          const [lo, hi] = a.left < b.left ? [a, b] : [b, a];
+          const x1 = lo.right + GAP;
+          const w1 = Math.max(0, hi.left - GAP - x1);
+          const g = smooth(p);
+          set('--p', p.toFixed(4));
+          set('--x', `${lerp(r.left, x1, g)}px`);
+          set('--cw', `${lerp(r.width, w1, g)}px`);
+          set('--y', `${lerp(Math.max(hb, r.top), mb.top, g)}px`);
+          set('--ch', `${lerp(h0, mb.height, g)}px`);
+          head.style.setProperty('--dock', p.toFixed(4));
+          head.toggleAttribute('data-docked', p > 0.98);
+        } else {
+          release();
+        }
+        if (p !== t) raf = requestAnimationFrame(frame);
+      };
+      const tick = () => {
+        if (!raf) {
+          last = performance.now();
+          raf = requestAnimationFrame(frame);
+        }
+      };
+      addEventListener('scroll', tick, { passive: true });
+      addEventListener('resize', tick);
+      wide.addEventListener('change', tick);
+      tick();
+    }
+  }
 </script>
 
 <style>
-  /* ---------- Hero ---------- */
-  .hero {
-    display: grid;
-    gap: var(--space-7);
-    padding-block: 0 var(--space-8);
-    align-items: center;
-  }
-  @media (min-width: 62rem) {
-    .hero {
-      grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr);
-      gap: var(--space-8);
-    }
-  }
-  .hero__intro {
-    display: grid;
-    gap: var(--space-3);
-    justify-items: start;
-  }
-  .hero__name {
-    font-size: clamp(2.6rem, 1.6rem + 4.4vw, 5rem);
-    font-weight: 400;
-    line-height: 1.02;
-    letter-spacing: -0.03em;
-  }
-  :root[dir='rtl'] .hero__name {
-    font-weight: 700;
-    line-height: 1.35;
-    letter-spacing: 0;
-    font-size: clamp(2.4rem, 1.6rem + 3.6vw, 4.25rem);
-  }
-  .hero__tag {
-    font-family: var(--font-serif);
-    font-size: clamp(1.15rem, 1rem + 0.5vw, 1.4rem);
-    color: var(--ink-2);
-    max-width: 32rem;
-    line-height: 1.6;
-    margin-block-start: var(--space-2);
-  }
-  :root[dir='rtl'] .hero__tag {
-    font-family: var(--font-persian);
-    line-height: 2;
-  }
-  .hero__actions {
-    display: flex;
-    flex-wrap: wrap;
-    gap: var(--space-2);
-    margin-block-start: var(--space-3);
-  }
-  .hero__actions .btn {
-    padding: 0.65em 1.15em;
-    font-size: 0.9375rem;
-  }
-  :global(.hero__search) {
-    margin-block-start: var(--space-5);
-  }
-
-  .feature {
-    position: relative;
-    display: grid;
-    gap: var(--space-3);
-    padding: var(--space-6);
-    background: var(--paper-2);
-    border-block-start: 2px solid var(--accent);
-    border-radius: 0 0 var(--radius) var(--radius);
-  }
-  .feature__label {
-    display: flex;
-    gap: var(--space-3);
-    font-size: 0.8125rem;
-    color: var(--ink-3);
-  }
-  .feature__label span {
-    color: var(--accent);
-    font-weight: 600;
-  }
-  .feature__quote {
-    position: absolute;
-    inset-block-start: var(--space-3);
-    inset-inline-end: var(--space-5);
-    font-family: var(--font-serif);
-    font-size: 4.5rem;
-    line-height: 1;
-    color: var(--paper-3);
-    pointer-events: none;
-  }
-  .feature__title {
-    font-size: 1.5rem;
-    line-height: 1.5;
-    font-weight: 700;
-    position: relative;
-  }
-  .feature__title[lang='fa'] {
-    font-family: var(--font-persian);
-  }
-  .feature__title a {
-    text-decoration: none;
-  }
-  .feature__title a:hover {
-    color: var(--accent);
-  }
-  .feature__body {
-    color: var(--ink-2);
-    line-height: 1.95;
-  }
-  .feature__foot {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: var(--space-3) var(--space-4);
-    margin-block-start: var(--space-1);
-    font-size: var(--step--1);
-  }
-  .feature__go {
-    display: inline-flex;
-    align-items: center;
-    gap: 0.35rem;
-    color: var(--accent);
-    font-weight: 600;
-    text-decoration: none;
-  }
-  .feature__go :global(svg) {
-    width: 0.9rem;
-    height: 0.9rem;
-  }
-  .feature__topic {
-    color: var(--ink-3);
-    text-decoration: none;
-    border: 1px solid var(--rule-strong);
-    border-radius: 999px;
-    padding: 0 0.6rem;
-  }
-
-  .now,
-  .timeline {
-    margin-block-end: var(--space-8);
-  }
-  .sync {
-    display: inline-flex;
-    align-items: center;
-    gap: var(--space-2);
-    font-size: 0.8125rem;
-    color: var(--ink-3);
-  }
-
   /* ---------- Channels (compact, after the timeline) ---------- */
   .channels {
     margin-block-end: var(--space-8);
@@ -911,255 +1045,6 @@ const jsonLd = [
     .ch__icon {
       grid-row: span 2;
     }
-  }
-
-  /* ---------- Now ---------- */
-  .now-grid {
-    display: grid;
-    gap: var(--space-6);
-  }
-  @media (min-width: 62rem) {
-    .now-grid {
-      grid-template-columns: 1.1fr 1.2fr 0.9fr;
-      gap: var(--space-6);
-    }
-  }
-  .panel {
-    display: grid;
-    gap: var(--space-3);
-    align-content: start;
-    min-width: 0;
-  }
-  .panel__head {
-    display: flex;
-    align-items: baseline;
-    justify-content: space-between;
-    gap: var(--space-3);
-    padding-block-end: var(--space-2);
-    border-block-end: 1px solid var(--ink);
-  }
-  .panel__head h3 {
-    font-size: 1.125rem;
-  }
-  .panel__head .more {
-    display: inline-flex;
-    align-items: center;
-    gap: 0.2rem;
-    font-size: 0.8125rem;
-    color: var(--accent);
-    text-decoration: none;
-    white-space: nowrap;
-  }
-  .panel__head .more :global(svg) {
-    width: 0.8rem;
-    height: 0.8rem;
-  }
-  .q-count {
-    font-family: var(--font-serif);
-    font-size: 2.25rem;
-    line-height: 1;
-  }
-  .q-count span {
-    font-size: 1rem;
-    color: var(--ink-3);
-  }
-  .q-total {
-    display: grid;
-    gap: var(--space-3);
-  }
-  .q-count b {
-    float: inline-end;
-    font-family: var(--font-sans);
-    font-size: var(--step--1);
-    font-weight: 600;
-    color: var(--accent);
-    line-height: 2.25rem;
-  }
-  .q-bar {
-    height: 3px;
-    border-radius: 3px;
-    background: linear-gradient(to var(--end, left), var(--accent) var(--p), var(--fill-empty) var(--p));
-  }
-  :root[dir='ltr'] .q-bar {
-    --end: right;
-  }
-  .q-verse {
-    display: grid;
-    gap: var(--space-2);
-    padding: var(--space-4);
-    margin-block-start: var(--space-1);
-    background: var(--paper-2);
-    border-radius: var(--radius);
-    text-decoration: none;
-    color: var(--ink);
-  }
-  .q-verse:hover {
-    background: var(--accent-wash);
-  }
-  .q-verse__label {
-    font-size: 0.75rem;
-    color: var(--accent);
-    font-weight: 500;
-  }
-  .q-verse__ar {
-    font-family: var(--font-quran);
-    font-size: 1.35rem;
-    line-height: 2.1;
-    text-align: right;
-  }
-  .q-verse__fa {
-    color: var(--ink-2);
-    font-size: 0.9375rem;
-    line-height: 1.9;
-    text-align: right;
-  }
-  .ep__title {
-    font-size: 1.0625rem;
-    font-weight: 600;
-    line-height: 1.6;
-  }
-  .start {
-    margin-block: var(--space-7);
-  }
-  .start__grid {
-    display: grid;
-    gap: var(--space-5);
-  }
-  @media (min-width: 48rem) {
-    .start__grid {
-      grid-template-columns: repeat(auto-fit, minmax(16rem, 1fr));
-    }
-  }
-  .start__path {
-    display: grid;
-    gap: var(--space-2);
-    align-content: start;
-    padding: var(--space-4);
-    border: 1px solid var(--rule);
-    border-radius: var(--radius);
-  }
-  .start__path h3 a,
-  .start__path li a {
-    color: var(--accent);
-  }
-  .start__path ol {
-    display: grid;
-    gap: var(--space-1);
-    padding-inline-start: 1.2em;
-  }
-  .found {
-    margin-block: var(--space-7);
-  }
-  .found__grid {
-    list-style: none;
-    padding: 0;
-    display: grid;
-    gap: var(--space-5);
-  }
-  @media (min-width: 48rem) {
-    .found__grid {
-      grid-template-columns: 1.4fr 1fr 1fr;
-      gap: var(--space-6);
-    }
-  }
-  .found__item {
-    display: grid;
-    grid-template-rows: auto 1fr auto;
-    gap: var(--space-2);
-    padding-block-start: var(--space-4);
-    border-block-start: 1px solid var(--rule-strong);
-  }
-  /* The foundation leads: a lapis rule and a washed ground */
-  .found__item--lead {
-    padding: var(--space-4) var(--space-5) var(--space-5);
-    border-block-start: 3px solid var(--accent);
-    background: var(--accent-wash);
-  }
-  .found__name {
-    font-size: var(--step-1);
-    line-height: 1.35;
-  }
-  .found__item--lead .found__name {
-    font-size: var(--step-2);
-  }
-  .found__name a {
-    color: inherit;
-    text-decoration: none;
-  }
-  .found__name a:hover {
-    color: var(--accent);
-  }
-  .found__desc {
-    color: var(--ink-2);
-    font-size: 0.9375rem;
-    line-height: 1.75;
-  }
-  .found__links {
-    display: flex;
-    flex-wrap: wrap;
-    gap: var(--space-2) var(--space-4);
-    margin-block-start: var(--space-2);
-  }
-  .ep__langs {
-    display: flex;
-    flex-wrap: wrap;
-    gap: var(--space-2);
-  }
-  .pill {
-    display: inline-flex;
-    align-items: center;
-    gap: 0.35rem;
-    padding: 0.2rem 0.7rem;
-    border: 1px solid var(--rule-strong);
-    border-radius: 999px;
-    font-size: 0.8125rem;
-    text-decoration: none;
-    color: var(--ink-2);
-  }
-  .pill :global(svg) {
-    width: 0.9rem;
-    height: 0.9rem;
-    color: #e62117;
-  }
-  .pill:hover {
-    border-color: var(--ink);
-    color: var(--ink);
-  }
-  .shorts4 {
-    list-style: none;
-    padding: 0;
-    display: grid;
-    grid-template-columns: repeat(4, minmax(0, 1fr));
-    gap: var(--space-2);
-  }
-  @media (min-width: 62rem) {
-    .shorts4 {
-      grid-template-columns: repeat(2, minmax(0, 1fr));
-    }
-    /* One row in the narrow column; the rest are a click away */
-    .shorts4 > li:nth-child(n + 3) {
-      display: none;
-    }
-  }
-  .shorts4 .frame {
-    display: block;
-  }
-  .s-src {
-    position: absolute;
-    inset-block-start: var(--space-2);
-    inset-inline-start: var(--space-2);
-    display: grid;
-    place-items: center;
-    width: 1.5rem;
-    height: 1.5rem;
-    border-radius: 50%;
-    background: rgb(20 19 15 / 0.7);
-    color: #fff;
-    --icon-cut: rgb(20 19 15);
-  }
-  .s-src :global(svg) {
-    width: 0.8rem;
-    height: 0.8rem;
   }
 
   /* ---------- Timeline ---------- */
@@ -1485,59 +1370,1208 @@ const jsonLd = [
     transform: scaleX(-1) translateX(3px);
   }
 
-  /* ---------- Phones ---------- */
-  /* On a narrow screen the page reads as a stack of cards: a lapis cover,
-     section tiles, and rows that scroll sideways instead of growing long. */
-  :global(.hero__mark),
-  .quick {
-    display: none;
+  /* ---------- Books shelf ---------- */
+  .shelf {
+    margin-block: var(--space-7);
   }
-  @media (max-width: 47.99rem) {
-    .hero,
-    .found {
-      --chip: #fff;
+  .shelf__row {
+    list-style: none;
+    padding: 0;
+    display: grid;
+    grid-template-columns: repeat(7, minmax(0, 1fr));
+    gap: var(--space-5);
+    align-items: end;
+  }
+  .shelf__book {
+    display: grid;
+    gap: var(--space-3);
+    justify-items: center;
+    text-decoration: none;
+    color: var(--ink);
+  }
+  .shelf__cover {
+    --cover-w: 100%;
+    --cover-h: 15rem;
+    display: grid;
+    place-items: end center;
+    width: 100%;
+    min-height: 13rem;
+  }
+  .shelf__title {
+    font-size: 0.875rem;
+    font-weight: 600;
+    line-height: 1.6;
+    text-align: center;
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+  }
+  .shelf__book:hover .shelf__title {
+    color: var(--accent);
+  }
+  @media (max-width: 61.99rem) {
+    .shelf__row {
+      display: flex;
+      overflow-x: auto;
+      scroll-snap-type: x mandatory;
+      margin-inline: calc(-1 * var(--gutter));
+      padding-inline: var(--gutter);
+      padding-block-end: var(--space-2);
+      scrollbar-width: none;
     }
-    :root[data-theme='dark'] .hero,
-    :root[data-theme='dark'] .found {
-      --chip: var(--paper-3);
+    .shelf__row::-webkit-scrollbar {
+      display: none;
+    }
+    .shelf__row > li {
+      flex: none;
+      width: 8.5rem;
+      scroll-snap-align: start;
+    }
+    .shelf__cover {
+      --cover-h: 12rem;
+      min-height: 0;
     }
   }
-  @media (max-width: 47.99rem) and (prefers-color-scheme: dark) {
-    :root:not([data-theme='light']) .hero,
-    :root:not([data-theme='light']) .found {
-      --chip: var(--paper-3);
-    }
-  }
-  @media (max-width: 47.99rem) {
-    .hero {
-      gap: var(--space-5);
-      margin-block-start: calc(-1 * var(--space-5));
-      padding-block: 0 var(--space-5);
-    }
 
-    /* Cover: deep lapis in both themes, the mark faint behind the name */
-    .hero__intro {
-      position: relative;
-      isolation: isolate;
-      overflow: hidden;
-      padding: var(--space-5);
-      border-radius: 18px;
-      color: #fff;
-      background:
-        radial-gradient(120% 90% at 100% 0%, rgb(255 255 255 / 0.14), transparent 55%),
-        linear-gradient(160deg, #1d4f91, #12305a);
-      box-shadow: 0 18px 36px -24px rgb(18 48 90 / 0.8);
+  /* ==========================================================================
+     Cover: a lapis band, edge to edge, with the name on one side and a
+     showcase of the work (books, videos, channels) on the other. Phones get
+     the same band, stacked.
+     ========================================================================== */
+  .hero {
+    display: grid;
+    padding-block: 0;
+  }
+  .cover {
+    --on: #f7f3ec;
+    --on-2: rgb(247 243 236 / 0.74);
+    --gold: #f0cf86;
+    position: relative;
+    isolation: isolate;
+    display: grid;
+    gap: var(--space-6);
+    margin-block-start: calc(-1 * var(--space-7));
+    padding-block: var(--space-6) calc(var(--space-6) + 2.25rem);
+    color: var(--on);
+  }
+  /* One flat lapis, edge to edge, with a fine grid of dots and a little
+     paper grain on top: a texture, not a picture. */
+  .cover::before,
+  .cover::after {
+    content: '';
+    position: absolute;
+    inset-block: 0;
+    inset-inline: calc(50% - 50vw);
+    z-index: -1;
+    pointer-events: none;
+  }
+  /* A tilework of eight-pointed stars, showing around the showcase and
+     fading away from it */
+  .cover::before {
+    --tile-x: 74%;
+    --tile-bg: #163a6c;
+    background:
+      radial-gradient(48% 105% at var(--tile-x) 50%, transparent 10%, var(--tile-bg) 100%),
+      url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='72' height='72' fill='none' stroke='%23f7f3ec' stroke-opacity='.13'%3E%3Cpath d='M36 0 72 36 36 72 0 36Z'/%3E%3Crect x='10.54' y='10.54' width='50.92' height='50.92'/%3E%3C/svg%3E") 50% 50% / 72px 72px,
+      var(--tile-bg);
+  }
+  :root[dir='rtl'] .cover::before {
+    --tile-x: 26%;
+  }
+  :root[data-theme='dark'] .cover::before {
+    --tile-bg: #15233a;
+  }
+  @media (max-width: 61.99rem) {
+    .cover::before,
+    :root[dir='rtl'] .cover::before {
+      --tile-x: 50%;
     }
-    :global(.hero__mark) {
-      display: block;
-      position: absolute;
-      z-index: -1;
-      inset-block-start: -2.5rem;
-      inset-inline-end: -3.5rem;
-      color: rgb(255 255 255 / 0.13);
+  }
+  .cover::after {
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='g'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix type='saturate' values='0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23g)'/%3E%3C/svg%3E");
+    mix-blend-mode: soft-light;
+    opacity: 0.35;
+  }
+  .cover__intro {
+    display: grid;
+    gap: var(--space-3);
+    justify-items: start;
+    align-content: center;
+    min-width: 0;
+  }
+  .cover__name {
+    color: var(--on);
+    font-size: clamp(2.25rem, 1.4rem + 3.8vw, 5rem);
+    font-weight: 400;
+    line-height: 1.04;
+    letter-spacing: -0.03em;
+  }
+  :root[dir='rtl'] .cover__name {
+    font-weight: 700;
+    line-height: 1.35;
+    letter-spacing: 0;
+    font-size: clamp(2rem, 1.4rem + 3vw, 4.25rem);
+  }
+  .cover__tag {
+    font-family: var(--font-serif);
+    font-size: clamp(1.05rem, 0.95rem + 0.5vw, 1.4rem);
+    color: var(--on-2);
+    max-width: 32rem;
+    line-height: 1.6;
+  }
+  :root[dir='rtl'] .cover__tag {
+    font-family: var(--font-persian);
+    line-height: 2;
+  }
+  .cover__actions {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: var(--space-2);
+    width: 100%;
+    margin-block-start: var(--space-2);
+  }
+  .cover .btn {
+    justify-content: center;
+    padding: 0.65em 1.15em;
+    font-size: 0.9375rem;
+    white-space: nowrap;
+    color: var(--on);
+    border-color: rgb(247 243 236 / 0.4);
+    border-radius: 999px;
+  }
+  .cover .btn:hover {
+    background: rgb(247 243 236 / 0.1);
+    border-color: var(--on);
+  }
+  .cover .btn--primary {
+    background: var(--on);
+    border-color: var(--on);
+    color: #13325e;
+  }
+  .cover .btn--primary:hover {
+    background: #fff;
+    color: #0b1f3d;
+  }
+  :global(.cover__search) {
+    width: 100%;
+    max-width: 32rem !important;
+    margin-block-start: var(--space-2);
+    border-color: transparent !important;
+    box-shadow: 0 18px 40px -18px rgb(0 0 0 / 0.55);
+  }
+  @media (min-width: 30rem) {
+    .cover__actions {
+      display: flex;
+      flex-wrap: wrap;
+      width: auto;
     }
-    /* The header already shows the name and tagline */
-    .hero__name {
+  }
+
+  /* ---------- Showcase ---------- */
+  .show {
+    display: grid;
+    gap: var(--space-4);
+    min-width: 0;
+  }
+  .show__stage {
+    position: relative;
+    height: 18.5rem;
+  }
+  .show__slide {
+    position: absolute;
+    inset: 0;
+    opacity: 0;
+    visibility: hidden;
+    transform: translateY(14px) scale(0.98);
+    transition:
+      opacity 0.6s ease,
+      transform 0.6s ease,
+      visibility 0s linear 0.6s;
+  }
+  .show__slide[data-active] {
+    opacity: 1;
+    visibility: visible;
+    transform: none;
+    transition:
+      opacity 0.6s ease,
+      transform 0.6s ease;
+  }
+
+  /* Books: a deck of covers. One stands in the middle, the next and the one
+     before lean at its sides, and the rest wait behind it for their turn. */
+  .show__slide--books {
+    display: grid;
+    place-items: center;
+  }
+  .fan {
+    --cover-w: 8.75rem;
+    --cover-h: 13.25rem;
+    --side: 1;
+    grid-area: 1 / 1;
+    z-index: 0;
+    opacity: 0;
+    visibility: hidden;
+    transform: scale(0.7);
+    filter: drop-shadow(0 22px 26px rgb(0 0 0 / 0.45));
+    transition:
+      transform 0.9s cubic-bezier(0.2, 0.75, 0.25, 1),
+      opacity 0.5s ease,
+      translate 0.3s ease,
+      visibility 0s linear 0.9s;
+  }
+  :root[dir='rtl'] .fan {
+    --side: -1;
+  }
+  .fan[data-pos] {
+    opacity: 1;
+    visibility: visible;
+    transition:
+      transform 0.9s cubic-bezier(0.2, 0.75, 0.25, 1),
+      opacity 0.5s ease,
+      translate 0.3s ease;
+  }
+  .fan[data-pos='0'] {
+    z-index: 3;
+    transform: none;
+  }
+  .fan[data-pos='1'] {
+    z-index: 2;
+    transform: translateX(calc(var(--side) * 60%)) rotate(calc(var(--side) * 7deg)) scale(0.84);
+  }
+  .fan[data-pos='prev'] {
+    z-index: 1;
+    transform: translateX(calc(var(--side) * -60%)) rotate(calc(var(--side) * -7deg)) scale(0.84);
+  }
+  .fan:hover {
+    translate: 0 -8px;
+  }
+
+  /* Videos: the newest episode, and two short videos standing beside it like phones */
+  .vid {
+    position: absolute;
+    display: block;
+    overflow: hidden;
+    border-radius: 12px;
+    background: #000;
+    box-shadow: 0 24px 40px -18px rgb(0 0 0 / 0.65);
+    color: #fff;
+    text-decoration: none;
+    transition: transform 0.3s ease;
+  }
+  .vid img {
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+  /* `transform` composes with the `translate` that positions each card, so the
+     lift never has to repeat (and fight) that placement. */
+  .vid:hover {
+    transform: translateY(-4px);
+  }
+  .vid--main {
+    z-index: 1;
+    inset-inline-start: 0;
+    inset-block-start: 50%;
+    translate: 0 -50%;
+    width: 73%;
+    aspect-ratio: 16 / 9;
+  }
+  .show__slide--media {
+    display: grid;
+    grid-template-rows: minmax(0, 1fr) auto;
+    gap: var(--space-3);
+  }
+  .screens {
+    position: relative;
+  }
+  .screens:not(:has(.vid--short)) .vid--main {
+    width: 100%;
+    max-width: 30rem;
+    inset-inline-start: 50%;
+    translate: 50% -50%;
+  }
+  :root[dir='ltr'] .screens:not(:has(.vid--short)) .vid--main {
+    translate: -50% -50%;
+  }
+  .vid__play {
+    position: absolute;
+    inset: 0;
+    margin: auto;
+    display: grid;
+    place-items: center;
+    width: 3.25rem;
+    height: 3.25rem;
+    border-radius: 50%;
+    background: rgb(255 255 255 / 0.94);
+    color: #d62a20;
+    box-shadow: 0 8px 20px -6px rgb(0 0 0 / 0.5);
+    translate: 0 -0.75rem;
+  }
+  .vid__play :global(svg) {
+    width: 1.2rem;
+    height: 1.2rem;
+  }
+  .vid__cap {
+    position: absolute;
+    inset-inline: 0;
+    inset-block-end: 0;
+    display: grid;
+    gap: 0.1rem;
+    padding: 2.25rem 0.9rem 0.7rem;
+    background: linear-gradient(transparent, rgb(0 0 0 / 0.85));
+    font-size: 0.8125rem;
+    font-weight: 600;
+    line-height: 1.55;
+    text-align: start;
+  }
+  .vid__cap b {
+    font-size: 0.6875rem;
+    font-weight: 600;
+    color: var(--gold);
+  }
+  .vid--short {
+    z-index: 2;
+    width: 21%;
+    aspect-ratio: 9 / 16;
+    border: 3px solid rgb(247 243 236 / 0.92);
+    border-radius: 14px;
+  }
+  .vid--s0 {
+    inset-inline-end: 0;
+    inset-block-start: 0;
+    rotate: 4deg;
+  }
+  .vid--s1 {
+    z-index: 3;
+    inset-inline-end: 7%;
+    inset-block-end: 0;
+    width: 18%;
+    rotate: -5deg;
+  }
+  .vid__views {
+    position: absolute;
+    inset-inline-start: 0.35rem;
+    inset-block-end: 0.35rem;
+    display: inline-flex;
+    align-items: center;
+    gap: 0.2rem;
+    padding: 0.05rem 0.4rem;
+    border-radius: 999px;
+    background: rgb(0 0 0 / 0.6);
+    font-size: 0.6875rem;
+  }
+  .vid__views :global(svg) {
+    width: 0.6rem;
+    height: 0.6rem;
+  }
+
+  /* Where to follow, under the screens: the reader's own channels, centred
+     under the episode (which takes the start 73% when shorts stand beside it) */
+  .follow-at {
+    display: grid;
+    justify-items: center;
+    width: 73%;
+  }
+  .show__slide--media:not(:has(.vid--short)) .follow-at {
+    width: 100%;
+  }
+  .follow {
+    list-style: none;
+    margin: 0;
+    padding: 0.35rem;
+    display: flex;
+    justify-content: center;
+    gap: 0.35rem;
+    border: 1px solid rgb(255 255 255 / 0.14);
+    border-radius: 999px;
+    background: rgb(255 255 255 / 0.05);
+    justify-self: center;
+    max-width: 100%;
+  }
+  .follow a {
+    display: flex;
+    align-items: center;
+    gap: 0.55rem;
+    padding: 0.3rem 0.9rem 0.3rem 0.3rem;
+    border-radius: 999px;
+    color: var(--on);
+    text-decoration: none;
+    transition: background 0.2s;
+  }
+  :root[dir='rtl'] .follow a {
+    padding: 0.3rem 0.3rem 0.3rem 0.9rem;
+  }
+  .follow a:hover {
+    background: rgb(255 255 255 / 0.1);
+  }
+  .follow__icon {
+    display: grid;
+    place-items: center;
+    flex: none;
+    width: 2rem;
+    height: 2rem;
+    border-radius: 50%;
+    background: var(--brand);
+    color: #fff;
+    --icon-cut: var(--brand);
+  }
+  .follow__icon :global(svg) {
+    width: 1rem;
+    height: 1rem;
+  }
+  .follow__text {
+    display: grid;
+    line-height: 1.2;
+    min-width: 0;
+  }
+  .follow__n {
+    font-weight: 700;
+    font-size: 0.9375rem;
+  }
+  .follow__name {
+    font-size: 0.6875rem;
+    color: var(--on-2);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  /* Tabs, each with a line that fills while its slide is shown */
+  .show__tabs {
+    display: flex;
+    justify-content: center;
+    gap: var(--space-2);
+  }
+  .show__tabs button {
+    position: relative;
+    overflow: hidden;
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4rem;
+    padding: 0.4rem 0.95rem;
+    border: 1px solid rgb(255 255 255 / 0.18);
+    border-radius: 999px;
+    background: transparent;
+    color: var(--on-2);
+    font: inherit;
+    font-size: 0.8125rem;
+    cursor: pointer;
+    transition:
+      background 0.2s,
+      color 0.2s,
+      border-color 0.2s;
+  }
+  .show__tabs button:hover {
+    color: var(--on);
+  }
+  .show__tabs button[aria-selected='true'] {
+    background: rgb(255 255 255 / 0.12);
+    border-color: rgb(255 255 255 / 0.34);
+    color: var(--on);
+  }
+  .show__tabs :global(svg) {
+    width: 0.9rem;
+    height: 0.9rem;
+  }
+  .show__bar {
+    position: absolute;
+    inset-inline: 0;
+    inset-block-end: 0;
+    height: 2px;
+    background: var(--gold);
+    transform: scaleX(0);
+    transform-origin: var(--from, right);
+  }
+  :root[dir='ltr'] .show__bar {
+    --from: left;
+  }
+  .show[data-playing] button[aria-selected='true'] .show__bar {
+    animation: show-fill 6s linear forwards;
+  }
+  .show[data-paused] button[aria-selected='true'] .show__bar {
+    animation-play-state: paused;
+  }
+  @keyframes show-fill {
+    to {
+      transform: scaleX(1);
+    }
+  }
+
+  /* ---------- Sections: a card resting on the foot of the band ---------- */
+  .quick {
+    position: relative;
+    z-index: 1;
+    margin-block-start: -2.25rem;
+  }
+  .quick__card {
+    background: var(--paper);
+    border-radius: 14px;
+    box-shadow:
+      0 0 0 1px var(--rule),
+      0 22px 40px -24px rgb(0 0 0 / 0.4);
+    overflow: hidden;
+  }
+  .quick ul {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+  .quick li {
+    border-inline-start: 1px solid var(--rule);
+    border-block-start: 1px solid var(--rule);
+  }
+  .quick li:nth-child(3n + 1) {
+    border-inline-start: 0;
+  }
+  .quick li:nth-child(-n + 3) {
+    border-block-start: 0;
+  }
+  .quick a {
+    position: relative;
+    display: grid;
+    justify-items: start;
+    gap: 0.15rem;
+    height: 100%;
+    padding: var(--space-4) var(--space-3);
+    color: var(--ink);
+    text-decoration: none;
+    -webkit-tap-highlight-color: transparent;
+    transition: background 0.2s;
+  }
+  .quick a::before {
+    content: '';
+    position: absolute;
+    inset-block-start: 0;
+    inset-inline: 0;
+    height: 2px;
+    background: var(--accent);
+    transform: scaleX(0);
+    transform-origin: var(--from, right);
+    transition: transform 0.3s ease;
+  }
+  :root[dir='ltr'] .quick a::before {
+    --from: left;
+  }
+  .quick a:hover,
+  .quick a:active {
+    background: var(--paper-2);
+  }
+  .quick a:hover::before {
+    transform: scaleX(1);
+  }
+  .quick__icon {
+    display: grid;
+    place-items: center;
+    width: 2.25rem;
+    height: 2.25rem;
+    margin-block-end: var(--space-2);
+    border-radius: 999px;
+    background: var(--accent-wash);
+    color: var(--accent);
+    --icon-cut: var(--accent-wash);
+  }
+  .quick__icon :global(svg) {
+    width: 1.05rem;
+    height: 1.05rem;
+  }
+  .quick__title {
+    font-weight: 600;
+    font-size: 0.9375rem;
+    line-height: 1.35;
+  }
+  .quick a:hover .quick__title {
+    color: var(--accent);
+  }
+  .quick__count {
+    font-size: 0.75rem;
+    color: var(--ink-3);
+  }
+  @media (min-width: 48rem) {
+    .quick a {
+      grid-template-columns: auto 1fr;
+      grid-template-areas: 'icon title' 'icon count';
+      align-items: center;
+      gap: 0.1rem var(--space-3);
+      padding: var(--space-4);
+    }
+    .quick__icon {
+      grid-area: icon;
+      width: 2.5rem;
+      height: 2.5rem;
+      margin: 0;
+    }
+    .quick__title {
+      grid-area: title;
+      font-size: 1rem;
+    }
+    .quick__count {
+      grid-area: count;
+      font-size: var(--step--1);
+    }
+  }
+
+  /* ---------- Newest note ---------- */
+  .feature {
+    position: relative;
+    display: grid;
+    gap: var(--space-3);
+    margin-block-start: var(--space-6);
+    padding: var(--space-5);
+    background: var(--paper-2);
+    border-radius: 14px;
+  }
+  .feature__label {
+    display: flex;
+    align-items: center;
+    gap: var(--space-3);
+    font-size: 0.8125rem;
+    color: var(--ink-3);
+  }
+  .feature__label span {
+    color: var(--accent);
+    font-weight: 600;
+  }
+  .feature__label span::before {
+    content: '';
+    display: inline-block;
+    width: 1.5rem;
+    height: 2px;
+    margin-inline-end: var(--space-2);
+    vertical-align: middle;
+    background: var(--accent);
+  }
+  .feature__quote {
+    position: absolute;
+    inset-block-start: var(--space-3);
+    inset-inline-end: var(--space-5);
+    font-family: var(--font-serif);
+    font-size: 5rem;
+    line-height: 1;
+    color: var(--paper-3);
+    pointer-events: none;
+  }
+  .feature__title {
+    position: relative;
+    font-size: 1.3rem;
+    line-height: 1.5;
+    font-weight: 700;
+    max-width: 52rem;
+  }
+  .feature__title[lang='fa'] {
+    font-family: var(--font-persian);
+  }
+  .feature__title a {
+    text-decoration: none;
+  }
+  .feature__title a:hover {
+    color: var(--accent);
+  }
+  .feature__body {
+    color: var(--ink-2);
+    line-height: 1.95;
+    max-width: 60rem;
+  }
+  .feature__foot {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-3) var(--space-4);
+    margin-block-start: var(--space-1);
+    font-size: var(--step--1);
+  }
+  .feature__go {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.35rem;
+    color: var(--accent);
+    font-weight: 600;
+    text-decoration: none;
+  }
+  .feature__go :global(svg) {
+    width: 0.9rem;
+    height: 0.9rem;
+  }
+  .feature__topic {
+    color: var(--ink-3);
+    text-decoration: none;
+    border: 1px solid var(--rule-strong);
+    border-radius: 999px;
+    padding: 0 0.6rem;
+  }
+
+  /* ---------- Start here ---------- */
+  .start {
+    margin-block: var(--space-7);
+  }
+  .start__grid {
+    display: grid;
+    gap: var(--space-4);
+  }
+  @media (min-width: 48rem) {
+    .start__grid {
+      grid-template-columns: repeat(auto-fit, minmax(16rem, 1fr));
+      gap: var(--space-5);
+    }
+  }
+  .start__path {
+    display: grid;
+    gap: var(--space-2);
+    align-content: start;
+    padding: var(--space-4);
+    border: 1px solid var(--rule);
+    border-radius: 14px;
+  }
+  .start__path li a {
+    color: var(--accent);
+  }
+  .start__path ol {
+    display: grid;
+    gap: var(--space-1);
+    padding-inline-start: 1.2em;
+  }
+
+  /* ---------- Now: a bento of tiles ---------- */
+  .now {
+    margin-block: var(--space-7);
+  }
+  .now .block-head h2 {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-2);
+  }
+  .bento {
+    display: grid;
+    gap: var(--space-4);
+  }
+  .tile {
+    display: grid;
+    gap: var(--space-3);
+    align-content: start;
+    min-width: 0;
+    padding: var(--space-4);
+    background: var(--paper-2);
+    border-radius: 14px;
+  }
+  .tile__head {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: var(--space-3);
+  }
+  .tile__head h3 {
+    font-size: 1.0625rem;
+  }
+  .tile__head .more {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.2rem;
+    font-size: 0.8125rem;
+    color: var(--accent);
+    text-decoration: none;
+    white-space: nowrap;
+  }
+  .tile__head .more :global(svg) {
+    width: 0.8rem;
+    height: 0.8rem;
+  }
+
+  .tile--ep {
+    padding: 0;
+    overflow: hidden;
+    gap: 0;
+  }
+  .tile--ep :global(.frame) {
+    border-radius: 0;
+  }
+  .tile__body {
+    display: grid;
+    gap: var(--space-2);
+    padding: var(--space-4) var(--space-4) var(--space-5);
+  }
+  .tile__kicker {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.4rem;
+    font-size: 0.8125rem;
+    color: var(--ink-3);
+  }
+  .tile__kicker :global(svg) {
+    width: 1rem;
+    height: 1rem;
+    color: #e62117;
+  }
+  .tile__kicker span {
+    font-weight: 600;
+    color: var(--ink-2);
+  }
+  .tile__kicker a {
+    color: var(--accent);
+    text-decoration: none;
+  }
+  .tile__kicker a::before {
+    content: '·';
+    margin-inline-end: 0.4rem;
+    color: var(--ink-3);
+  }
+  .ep__title {
+    font-size: 1.2rem;
+    font-weight: 700;
+    line-height: 1.6;
+  }
+  .ep__title a {
+    text-decoration: none;
+  }
+  .ep__title a:hover {
+    color: var(--accent);
+  }
+  .eps {
+    list-style: none;
+    margin: var(--space-3) 0 0;
+    padding: var(--space-3) 0 0;
+    display: grid;
+    gap: var(--space-3);
+    border-block-start: 1px solid var(--rule);
+  }
+  .eps a {
+    display: grid;
+    grid-template-columns: 7.5rem minmax(0, 1fr);
+    align-items: center;
+    gap: var(--space-3);
+    color: var(--ink);
+    text-decoration: none;
+  }
+  .eps img {
+    width: 100%;
+    aspect-ratio: 16 / 9;
+    object-fit: cover;
+    border-radius: 8px;
+    background: var(--paper-3);
+  }
+  .eps__text {
+    display: grid;
+    gap: 0.1rem;
+    font-size: 0.875rem;
+    font-weight: 600;
+    line-height: 1.6;
+  }
+  .eps__text b {
+    font-size: 0.75rem;
+    font-weight: 500;
+    color: var(--ink-3);
+  }
+  .eps a:hover .eps__text span {
+    color: var(--accent);
+  }
+  .ep__langs {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-2);
+  }
+  .pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.35rem;
+    padding: 0.2rem 0.7rem;
+    border: 1px solid var(--rule-strong);
+    border-radius: 999px;
+    font-size: 0.8125rem;
+    text-decoration: none;
+    color: var(--ink-2);
+  }
+  .pill :global(svg) {
+    width: 0.9rem;
+    height: 0.9rem;
+    color: #e62117;
+  }
+  .pill:hover {
+    border-color: var(--ink);
+    color: var(--ink);
+  }
+
+  /* Quran: a ring of progress, then the newest verse */
+  .tile--quran {
+    background: linear-gradient(165deg, var(--accent-wash) 0%, var(--paper-2) 75%);
+  }
+  .q-sum {
+    display: flex;
+    align-items: center;
+    gap: var(--space-4);
+  }
+  .ring {
+    position: relative;
+    flex: none;
+    width: 5.5rem;
+    height: 5.5rem;
+  }
+  .ring svg {
+    width: 100%;
+    height: 100%;
+    rotate: -90deg;
+  }
+  .ring circle {
+    fill: none;
+    stroke-width: 10;
+  }
+  .ring__bg {
+    stroke: var(--fill-empty);
+  }
+  .ring__fg {
+    stroke: var(--accent);
+    stroke-linecap: round;
+  }
+  .ring b {
+    position: absolute;
+    inset: 0;
+    display: grid;
+    place-items: center;
+    font-family: var(--font-sans);
+    font-size: 0.9375rem;
+    font-weight: 700;
+    color: var(--accent);
+  }
+  .q-sum__text {
+    display: grid;
+    gap: 0.2rem;
+  }
+  /* Figures in the sans face: the naskh's digits and separators read oddly at this size */
+  .q-count {
+    font-family: var(--font-sans);
+    font-size: 1.85rem;
+    font-weight: 700;
+    line-height: 1.15;
+    letter-spacing: -0.01em;
+  }
+  .q-count span {
+    font-size: 0.9375rem;
+    font-weight: 400;
+    color: var(--ink-3);
+  }
+  .q-sum .meta {
+    font-size: 0.8125rem;
+  }
+  .q-verse {
+    display: grid;
+    gap: var(--space-2);
+    padding: var(--space-4);
+    background: var(--paper);
+    border-radius: 10px;
+    text-decoration: none;
+    color: var(--ink);
+    transition: box-shadow 0.2s;
+  }
+  .q-verse:hover {
+    box-shadow: 0 0 0 1px var(--accent);
+  }
+  .q-verse__label {
+    font-size: 0.75rem;
+    color: var(--accent);
+    font-weight: 500;
+  }
+  /* The verse whole, never cut mid-word: a long one fades out after three lines */
+  .q-verse__ar {
+    font-family: var(--font-quran);
+    font-size: 1.45rem;
+    line-height: 2.25;
+    text-align: right;
+    color: var(--ink);
+  }
+  .q-verse__ar.is-long {
+    max-height: calc(3 * 2.25em);
+    overflow: hidden;
+    mask-image: linear-gradient(to bottom, #000 55%, transparent);
+  }
+  .q-verse__no {
+    margin-inline-start: 0.25em;
+    color: var(--accent);
+    font-size: 0.9em;
+  }
+  .q-verse__fa {
+    color: var(--ink-2);
+    font-size: 0.9375rem;
+    line-height: 1.9;
+    text-align: right;
+  }
+
+  /* Short videos */
+  .shorts4 {
+    list-style: none;
+    padding: 0;
+    margin: 0;
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: var(--space-2);
+  }
+  .shorts4 .frame {
+    display: block;
+    border-radius: 10px;
+  }
+  .s-src {
+    position: absolute;
+    inset-block-start: var(--space-2);
+    inset-inline-start: var(--space-2);
+    display: grid;
+    place-items: center;
+    width: 1.5rem;
+    height: 1.5rem;
+    border-radius: 50%;
+    background: rgb(20 19 15 / 0.7);
+    color: #fff;
+    --icon-cut: rgb(20 19 15);
+  }
+  .s-src :global(svg) {
+    width: 0.8rem;
+    height: 0.8rem;
+  }
+
+  /* ---------- Foundation and projects: one slim strip ---------- */
+  .found {
+    margin-block: var(--space-7);
+    display: grid;
+    gap: var(--space-3);
+  }
+  .found__label {
+    font-size: 0.8125rem;
+    font-weight: 600;
+    color: var(--ink-3);
+  }
+  .found__label a {
+    color: inherit;
+    text-decoration: none;
+  }
+  .found__label a:hover {
+    color: var(--accent);
+  }
+  .found__row {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: grid;
+    border: 1px solid var(--rule);
+    border-radius: 14px;
+    overflow: hidden;
+  }
+  .found__row li + li {
+    border-block-start: 1px solid var(--rule);
+  }
+  .found__item {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-areas: 'name host' 'desc desc';
+    align-items: baseline;
+    gap: 0.15rem var(--space-3);
+    height: 100%;
+    padding: var(--space-3) var(--space-4);
+    color: var(--ink);
+    text-decoration: none;
+    transition: background 0.2s;
+  }
+  .found__item:hover {
+    background: var(--paper-2);
+  }
+  .found__name {
+    grid-area: name;
+    font-weight: 600;
+    font-size: 0.9375rem;
+  }
+  .found__item--lead .found__name,
+  .found__item:hover .found__name {
+    color: var(--accent);
+  }
+  .found__desc {
+    grid-area: desc;
+    font-size: 0.8125rem;
+    color: var(--ink-3);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .found__host {
+    grid-area: host;
+    display: inline-flex;
+    align-items: center;
+    gap: 0.25rem;
+    font-size: 0.75rem;
+    color: var(--ink-3);
+  }
+  .found__host :global(svg) {
+    width: 0.7rem;
+    height: 0.7rem;
+  }
+  @media (min-width: 48rem) {
+    .found__row {
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
+    .found__row li + li {
+      border-block-start: 0;
+      border-inline-start: 1px solid var(--rule);
+    }
+  }
+
+  /* ---------- Timeline and rail ---------- */
+  .sync {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-2);
+    font-size: 0.8125rem;
+    color: var(--ink-3);
+  }
+  .stream {
+    margin-block-start: var(--space-7);
+  }
+  .timeline {
+    margin-block-end: var(--space-7);
+  }
+
+  /* ---------- Phones ---------- */
+  @media (max-width: 47.99rem) {
+    .follow-at {
+      width: 100%;
+    }
+    /* The slider, plain: one cover or one episode at a time, and dots */
+    .show {
+      gap: var(--space-3);
+    }
+    .show__stage {
+      height: 14rem;
+    }
+    .vid--short,
+    .follow-at {
+      display: none;
+    }
+    .show__slide--media {
+      grid-template-rows: minmax(0, 1fr);
+    }
+    .screens .vid--main,
+    :root[dir='ltr'] .screens .vid--main {
+      width: 100%;
+      max-width: none;
+      inset-inline-start: 0;
+      translate: 0 -50%;
+    }
+    .show__tabs {
+      gap: 0.4rem;
+    }
+    .show__tabs button {
+      width: 0.5rem;
+      height: 0.5rem;
+      padding: 0;
+      border: 0;
+      background: rgb(255 255 255 / 0.3);
+      transition: width 0.3s, background 0.3s;
+    }
+    .show__tabs button[aria-selected='true'] {
+      width: 1.75rem;
+      background: rgb(255 255 255 / 0.3);
+    }
+    .show__tabs button > :global(svg) {
+      display: none;
+    }
+    .show__tabs button > span:not(.show__bar) {
       position: absolute;
       width: 1px;
       height: 1px;
@@ -1545,347 +2579,265 @@ const jsonLd = [
       clip-path: inset(50%);
       white-space: nowrap;
     }
-    .hero__tag {
+    .show__bar {
+      inset-block: 0;
+      height: auto;
+      border-radius: 999px;
+    }
+    .show:not([data-playing]) button[aria-selected='true'] .show__bar {
+      transform: none;
+    }
+    /* A small thumbnail: the episode number is caption enough */
+    .vid__cap {
+      padding: 1.5rem 0.6rem 0.45rem;
+    }
+    .vid__cap span {
       display: none;
     }
-    .hero__actions {
-      display: grid;
-      grid-template-columns: 1fr 1fr;
-      width: 100%;
-      margin: 0;
+    .vid__play {
+      width: 2.5rem;
+      height: 2.5rem;
+      translate: none;
     }
-    .hero__actions .btn {
-      justify-content: center;
-      padding-inline: 0.6em;
-      font-size: 0.875rem;
-      white-space: nowrap;
-      border-radius: 10px;
-      border-color: rgb(255 255 255 / 0.35);
-      background: rgb(255 255 255 / 0.08);
-      color: #fff;
-    }
-    .hero__actions .btn--primary {
-      border-color: #fff;
-      background: #fff;
-      color: #12305a;
-    }
-    :global(.hero__search) {
-      width: 100%;
-      margin-block-start: var(--space-3);
-    }
-
-    /* Section tiles */
-    .quick {
-      display: block;
-    }
-    .quick ul {
-      list-style: none;
-      padding: 0;
-      display: grid;
-      grid-template-columns: repeat(3, minmax(0, 1fr));
-      gap: var(--space-2);
-    }
-    .quick a {
-      display: grid;
-      justify-items: start;
-      gap: 0.2rem;
-      height: 100%;
-      padding: var(--space-3);
-      border: 1px solid var(--rule);
-      border-radius: 14px;
-      background: var(--paper-2);
-      color: var(--ink);
-      text-decoration: none;
-      transition:
-        border-color 0.15s,
-        transform 0.15s;
-    }
-    .quick a:active {
-      transform: scale(0.97);
-    }
-    .quick__icon {
-      display: grid;
-      place-items: center;
-      width: 2.1rem;
-      height: 2.1rem;
-      margin-block-end: var(--space-1);
-      border-radius: 10px;
-      background: var(--chip);
-      color: var(--accent);
-      --icon-cut: var(--chip);
-    }
-    .quick__icon :global(svg) {
-      width: 1.1rem;
-      height: 1.1rem;
-    }
-    .quick__title {
-      font-weight: 600;
-      font-size: 0.875rem;
-      line-height: 1.35;
-    }
-    .quick__count {
-      font-size: 0.6875rem;
-      color: var(--ink-3);
-    }
-
-    /* Latest note: a card with a lapis strip across the top */
-    .feature,
-    :root[dir='rtl'] .feature {
-      padding: var(--space-5);
-      border: 1px solid var(--rule);
-      border-block-start: 4px solid var(--accent);
-      border-radius: 14px;
-    }
-    .feature__label span {
-      padding: 0.1rem 0.6rem;
-      border-radius: 999px;
-      background: var(--chip);
-    }
-    .feature__title {
-      font-size: 1.3rem;
-    }
-
-    /* Section heads: a small lapis diamond, as in the mark */
     .block-head {
       margin-block-end: var(--space-4);
     }
     .block-head h2 {
-      display: flex;
-      align-items: center;
-      gap: var(--space-2);
       font-size: 1.35rem;
     }
-    .block-head h2::before {
-      content: '';
-      width: 0.45rem;
-      height: 0.45rem;
-      background: var(--accent);
-      transform: rotate(45deg);
-    }
-
-    /* Rows that scroll sideways, edge to edge, one card at a time */
-    .found__grid,
-    .shorts4 {
-      display: flex;
-      gap: var(--space-3);
-      overflow-x: auto;
-      scroll-snap-type: x mandatory;
-      scroll-padding-inline: var(--gutter);
-      margin-inline: calc(-1 * var(--gutter));
-      padding-inline: var(--gutter);
-      padding-block-end: var(--space-2);
-      scrollbar-width: none;
-    }
-    .found__grid::-webkit-scrollbar,
-    .shorts4::-webkit-scrollbar {
+    .feature__quote {
       display: none;
     }
-    .found__grid > li,
-    .shorts4 > li {
-      flex: none;
-      scroll-snap-align: start;
-    }
-
-    .found {
-      margin-block: var(--space-5) var(--space-6);
-    }
-    .found__item,
-    .found__item--lead {
-      width: 82%;
-      padding: var(--space-5);
-      border: 1px solid var(--rule);
-      border-radius: 14px;
-      background: var(--paper-2);
-    }
-    .found__item--lead {
-      border-block-start: 4px solid var(--accent);
-      background: var(--chip);
-    }
-
-    .now,
-    .timeline {
-      margin-block-end: var(--space-7);
-    }
-    .now-grid {
-      gap: var(--space-6);
-    }
-    .panel--quran {
-      padding: var(--space-4);
-      border: 1px solid var(--rule);
-      border-radius: 14px;
-    }
-    .q-verse {
-      border-radius: 10px;
-    }
-    .shorts4 > li {
-      width: 38%;
-    }
-    .shorts4 .frame,
-    .panel--episode :global(.frame) {
-      border-radius: 12px;
-    }
-
-    /* The tiles at the top lead to every section, and the footer lists
-       the channels, so neither is repeated here */
-    .channels,
-    .index {
+    /* The section tiles and the channels slide in the cover lead to all of
+       this, and the footer lists the channels */
+    .rail {
       display: none;
     }
     .timeline {
       margin-block-end: 0;
     }
   }
-  /* ---------- Wide screens: name and search beside the latest note, a bar
-     of the sections across the foot (mobile keeps its cover and tiles) ---------- */
-  @media (min-width: 48rem) {
-    .hero {
-      row-gap: var(--space-7);
-      padding-block: var(--space-4) var(--space-7);
-      align-items: stretch;
+
+  @media (min-width: 48rem) and (max-width: 61.99rem) {
+    .show__stage {
+      height: 21rem;
+      max-width: 36rem;
+      width: 100%;
+      justify-self: center;
     }
-    .hero__intro {
+    .fan {
+      --cover-w: 11rem;
+      --cover-h: 16.5rem;
+    }
+  }
+
+  /* ---------- Wide screens ---------- */
+  @media (min-width: 62rem) {
+    .cover {
+      grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr);
+      align-items: center;
+      gap: var(--space-8);
+      min-height: 31rem;
+      padding-block: var(--space-8) calc(var(--space-8) + 2.75rem);
+    }
+    .cover__intro {
+      gap: var(--space-3);
+    }
+    .show__stage {
+      height: 24rem;
+    }
+    .fan {
+      --cover-w: 12.5rem;
+      --cover-h: 19rem;
+    }
+    .quick {
+      margin-block-start: -2.75rem;
+    }
+    .quick ul {
+      grid-template-columns: repeat(6, minmax(0, 1fr));
+    }
+    .quick li,
+    .quick li:nth-child(3n + 1) {
+      border-block-start: 0;
+      border-inline-start: 1px solid var(--rule);
+    }
+    .quick li:first-child {
+      border-inline-start: 0;
+    }
+
+    /* Docked: once the card meets the header it is held there and, as the
+       page scrolls on, rises into the header's own row and takes the place
+       of the contents list: it shrinks to the free space between the
+       nameplate and search, loses its corners and shadow, and thins
+       to icons and titles. The script sets the box (--x, --y, --cw, --ch)
+       and --p, 0 = card, 1 = part of the header; scrolling back up plays it
+       in reverse and the card comes away again. */
+    .quick[data-docked] {
+      z-index: 41;
+    }
+    .quick[data-docked] .quick__card {
+      --q: calc(1 - var(--p));
+      position: fixed;
+      inset-block-start: var(--y);
+      left: var(--x);
+      width: var(--cw);
+      height: var(--ch);
+      /* Stays opaque: the header is the same paper, so it simply merges. */
+      background: var(--paper);
+      border-radius: calc(14px * var(--q));
+      box-shadow:
+        0 0 0 1px color-mix(in srgb, var(--rule) calc(var(--q) * 100%), transparent),
+        0 22px 40px -24px rgb(0 0 0 / calc(0.4 * var(--q)));
+    }
+    .quick[data-docked] ul {
+      height: 100%;
+    }
+    .quick[data-docked] li {
+      border-inline-start-color: color-mix(in srgb, var(--rule) calc(var(--q) * 100%), transparent);
+    }
+    .quick[data-docked] a {
       align-content: center;
-      gap: var(--space-2);
+      justify-content: center;
+      row-gap: calc(0.1rem * var(--q));
+      column-gap: calc(var(--space-3) - 0.4rem * var(--p));
+      padding-block: 0;
+      padding-inline: calc(var(--space-4) * var(--q) + var(--space-2) * var(--p));
+      border-radius: calc(var(--radius) * var(--p));
+      transition: none;
     }
-    .hero__actions--nav {
-      display: none;
+    .quick[data-docked] a:hover {
+      background: color-mix(in srgb, var(--paper-2) calc(var(--q) * 100%), transparent);
     }
-    :global(.hero__search) {
-      max-width: none;
-      margin-block-start: var(--space-5);
+    .quick[data-docked] a::before {
+      inset-block-start: auto;
+      inset-block-end: calc(1.4rem * var(--p));
+      inset-inline: calc(var(--space-3) * var(--p));
+    }
+    .quick[data-docked] .quick__icon {
+      width: calc(2.5rem - 0.9rem * var(--p));
+      height: calc(2.5rem - 0.9rem * var(--p));
+      background: color-mix(in srgb, var(--accent-wash) calc(var(--q) * 100%), transparent);
+    }
+    .quick[data-docked] .quick__icon :global(svg) {
+      width: calc(1.05rem - 0.1rem * var(--p));
+      height: calc(1.05rem - 0.1rem * var(--p));
+    }
+    .quick[data-docked] .quick__title {
+      font-size: calc(1rem - 0.0625rem * var(--p));
+      font-weight: calc(600 - 100 * var(--p));
+      white-space: nowrap;
+    }
+    .quick[data-docked] .quick__count {
+      max-height: calc(1.7em * var(--q));
+      opacity: calc(1 - 3.5 * var(--p));
+      overflow: hidden;
     }
     .feature {
-      order: 2;
-      align-content: center;
-      padding: var(--space-2) 0;
-      background: none;
-      border: 0;
-      border-radius: 0;
+      margin-block-start: var(--space-7);
+      padding: var(--space-6) var(--space-7);
     }
     .feature__quote {
-      display: none;
-    }
-    .feature__label {
-      align-items: center;
-    }
-    .feature__label span::before {
-      content: '';
-      display: inline-block;
-      width: 1.5rem;
-      height: 2px;
-      margin-inline-end: var(--space-2);
-      vertical-align: middle;
-      background: var(--accent);
+      inset-block-start: var(--space-4);
+      inset-inline-end: var(--space-6);
+      font-size: 7rem;
     }
     .feature__title {
       font-size: var(--step-2);
       line-height: 1.45;
     }
 
-    /* The sections, as on the Quran page: hairlines, a line of accent on hover. */
-    .quick {
-      display: block;
-      order: 3;
-      grid-column: 1 / -1;
+    .bento {
+      grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr);
+      grid-template-areas:
+        'ep quran'
+        'ep shorts';
+      gap: var(--space-5);
     }
-    .quick ul {
-      list-style: none;
+    .bento:not(:has(.tile--ep)) {
+      grid-template-areas: 'quran shorts';
+    }
+    .tile--ep {
+      grid-area: ep;
+    }
+    .tile--quran {
+      grid-area: quran;
+      padding: var(--space-5);
+    }
+    .tile--shorts {
+      grid-area: shorts;
+      padding: var(--space-5);
+    }
+    .tile__body {
+      padding: var(--space-5) var(--space-6) var(--space-6);
+    }
+    .ep__title {
+      font-size: var(--step-1);
+    }
+
+    .stream {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) 19rem;
+      gap: var(--space-8);
+      align-items: start;
+      margin-block-start: var(--space-8);
+    }
+    .stream .timeline {
+      margin-block-end: 0;
+    }
+    .rail {
+      position: sticky;
+      inset-block-start: calc(var(--header-h) + var(--space-4));
+      display: grid;
+      gap: var(--space-6);
+      max-height: calc(100vh - var(--header-h) - var(--space-6));
+      overflow-y: auto;
+      scrollbar-width: thin;
+      padding-block-end: var(--space-4);
+    }
+    .rail .channels {
       margin: 0;
-      padding: 0;
-      display: grid;
-      grid-template-columns: repeat(3, minmax(0, 1fr));
-      border-block: 1px solid var(--rule);
-    }
-    .quick li + li {
-      border-inline-start: 1px solid var(--rule);
-    }
-    .quick li:nth-child(4) {
-      border-inline-start: 0;
-    }
-    .quick li:nth-child(n + 4) {
-      border-block-start: 1px solid var(--rule);
-    }
-    .quick a {
-      position: relative;
-      display: grid;
-      grid-template-columns: auto 1fr;
-      grid-template-areas: 'icon title' 'icon count';
-      align-items: center;
-      gap: 0.1rem var(--space-3);
-      height: 100%;
       padding: var(--space-4);
-      color: var(--ink);
-      text-decoration: none;
-      transition: background 0.2s;
+      border-radius: 14px;
     }
-    .quick a::before {
-      content: '';
-      position: absolute;
-      inset-block-start: -1px;
-      inset-inline: 0;
-      height: 2px;
-      background: var(--accent);
-      transform: scaleX(0);
-      transform-origin: var(--from, right);
-      transition: transform 0.3s ease;
+    .rail .chs {
+      grid-template-columns: minmax(0, 1fr);
+      gap: 0;
     }
-    :root[dir='ltr'] .quick a::before {
-      --from: left;
+    .rail .ch {
+      border: 0;
+      border-block-end: 1px solid var(--rule);
+      border-radius: 0;
+      background: none;
     }
-    .quick a:hover {
-      background: var(--paper-2);
+    .rail .ch:last-child {
+      border-block-end: 0;
     }
-    .quick a:hover::before {
-      transform: scaleX(1);
+    .rail .ch__main {
+      padding: var(--space-2) 0;
     }
-    .quick__icon {
-      grid-area: icon;
-      display: grid;
-      place-items: center;
-      width: 2.5rem;
-      height: 2.5rem;
-      border-radius: 999px;
-      background: var(--accent-wash);
-      color: var(--accent);
-      --icon-cut: var(--accent-wash);
+    .rail .index .block-head {
+      margin-block-end: var(--space-3);
     }
-    .quick__icon :global(svg) {
-      width: 1.15rem;
-      height: 1.15rem;
+    .rail .index .block-head h2 {
+      font-size: 1.125rem;
     }
-    .quick__title {
-      grid-area: title;
-      font-weight: 600;
+    .rail .idx {
+      grid-template-columns: minmax(0, 1fr);
     }
-    .quick a:hover .quick__title {
-      color: var(--accent);
+    .rail .idx a {
+      grid-template-columns: 2.25rem 1fr auto;
+      padding: var(--space-3) var(--space-1);
     }
-    .quick__count {
-      grid-area: count;
-      font-size: var(--step--1);
-      color: var(--ink-3);
+    .rail .idx__no {
+      font-size: 1.25rem;
     }
   }
-  @media (min-width: 62rem) {
-    .hero {
-      grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-      column-gap: 0;
-    }
-    .hero__intro {
-      padding-inline-end: var(--space-8);
-    }
-    .feature {
-      padding-inline-start: var(--space-8);
-      border-inline-start: 1px solid var(--rule);
-    }
-    .quick ul {
-      grid-template-columns: repeat(6, minmax(0, 1fr));
-    }
-    .quick li:nth-child(4) {
-      border-inline-start: 1px solid var(--rule);
-    }
-    .quick li:nth-child(n + 4) {
-      border-block-start: 0;
+
+  @media (prefers-reduced-motion: reduce) {
+    .show__slide,
+    .fan,
+    .vid {
+      transition: none;
     }
   }
 </style>

@@ -199,8 +199,10 @@ const pageTitle = repeated ? `${postTitle}، ${date(locale, props.item.date)}` :
         articleBody: props.item.text,
         datePublished: props.item.date,
         inLanguage: props.item.lang ?? 'fa',
-        url: props.item.url,
+        // This page is the post's home; Telegram is where it was also shared.
+        url: new URL(href('fa', `notes/${slug}`), Astro.site).toString(),
         mainEntityOfPage: new URL(href('fa', `notes/${slug}`), Astro.site).toString(),
+        sameAs: props.item.url,
         author: personRef(Astro.site),
         ...(props.item.media.find((m) => m.src?.startsWith('/'))
           ? { image: new URL(props.item.media.find((m) => m.src?.startsWith('/'))!.src!, Astro.site).toString() }
@@ -217,7 +219,7 @@ const pageTitle = repeated ? `${postTitle}، ${date(locale, props.item.date)}` :
         <Note locale={locale} item={props.item} full />
 
         <div class="post__actions btn-row">
-          <a class="btn btn--primary" href={props.item.url} rel="noopener" target="_blank">
+          <a class="btn btn--primary" href={props.item.url} rel="nofollow noopener" target="_blank">
             <Icon name="telegram" /> {s.openOn('Telegram')}
           </a>
           {firstRef && lastRef && (

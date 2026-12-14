@@ -18,6 +18,7 @@
     "ur": "امام علی (ع) فاؤنڈیشن، بخارسٹ"
   },
   "cover": "/media/books/ghorbani-dar-eid-e-ghorban.webp",
+  "designedCover": true,
   "links": [
     {
       "kind": "read",
@@ -34,6 +35,7 @@
       "year": 2026,
       "pages": 19,
       "cover": "/media/books/ghorbani-dar-eid-e-ghorban.ro.webp",
+      "designedCover": true,
       "pdf": "/files/ghorbani-dar-eid-e-ghorban.ro.pdf",
       "source": "https://biblioteca.imamali.ro/ro/books/jertfa-in-eid-al-adha/"
     }

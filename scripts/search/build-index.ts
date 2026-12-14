@@ -42,6 +42,7 @@ import { topicsOf } from '../../src/lib/topics';
 import { CATEGORIES, SERIES, SERIES_KEYS } from '../../src/data/articles';
 import { articles } from '../../src/lib/articles';
 import { collectionsFor, seriesPages } from '../../src/lib/collections';
+import { allTexts, chapterPath } from '../../src/lib/book-text';
 
 type Meta = Record<string, string | number | undefined>;
 interface Rec {
@@ -244,6 +245,38 @@ for (const l of LECTURES) {
       ...localized('v', l.venue),
     },
   });
+}
+
+/* ---------- Books, chapter by chapter ---------- */
+
+// The full text of each edition the library serves (lib/book-text). Each
+// chapter is one record, found by any word in it; the result shows the
+// passage around the match, so the whole text travels in its meta.
+for (const ed of allTexts()) {
+  const work = BOOKS.find((b) => b.id === ed.bookId);
+  if (!work) continue;
+  const bookTitle = ed.lang === work.lang ? (work.title[work.lang] ?? '') : (work.translations?.[ed.lang]?.title ?? work.title[ed.lang] ?? '');
+  for (const c of ed.chapters) {
+    const notes = c.notes.replace(/<[^>]+>/g, ' ');
+    records.push({
+      url: `/${ed.lang}/${chapterPath(ed.bookId, c.n)}/`,
+      type: 'writings',
+      lang: [ed.lang],
+      title: `${c.title} ${bookTitle}`,
+      body: `${c.text} ${notes}`,
+      meta: {
+        kind: 'chapter',
+        title: c.title,
+        book: bookTitle,
+        n: c.n,
+        total: ed.chapters.length,
+        lang: ed.lang,
+        text: c.text.replace(/\s+/g, ' '),
+        minutes: c.minutes,
+      },
+      date: `${work.year}-07-01`,
+    });
+  }
 }
 
 /* ---------- Articles (kalaam.ir) ---------- */

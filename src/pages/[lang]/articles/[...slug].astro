@@ -114,7 +114,8 @@ const jsonLd = item
       keywords: [...item.tags, ...item.categories.map((k) => CATEGORIES[k].title.fa)].join('، '),
       url: abs(href('fa', `articles/${item.id}`)),
       mainEntityOfPage: abs(href('fa', `articles/${item.id}`)),
-      isBasedOn: item.source,
+      // This page is the article's home; the old blog copy is only a sameAs.
+      sameAs: item.source,
       ...(item.image ? { image: abs(item.image.src) } : {}),
       author: personRef(site),
       publisher: personRef(site),
@@ -402,7 +403,7 @@ const crumbs =
               </ul>
             )}
             <p class="btn-row">
-              <a class="btn" href={props.item.source} rel="noopener" target="_blank">
+              <a class="btn" href={props.item.source} rel="nofollow noopener" target="_blank">
                 <Icon name="external" /> {a.original}
               </a>
               <a class="btn" href={listHref()}>

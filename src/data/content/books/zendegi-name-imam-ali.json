@@ -18,6 +18,7 @@
     "ur": "امام علی (ع) فاؤنڈیشن، بخارسٹ"
   },
   "cover": "/media/books/zendegi-name-imam-ali.webp",
+  "designedCover": true,
   "links": [
     {
       "kind": "read",
@@ -34,6 +35,7 @@
       "year": 2025,
       "pages": 11,
       "cover": "/media/books/zendegi-name-imam-ali.en.webp",
+      "designedCover": true,
       "pdf": "/files/zendegi-name-imam-ali.en.pdf",
       "source": "https://biblioteca.imamali.ro/en/books/a-brief-biography-of-the-commander-of-the-faithful-imam-ali-pbuh/"
     },
@@ -42,6 +44,7 @@
       "year": 2025,
       "pages": 13,
       "cover": "/media/books/zendegi-name-imam-ali.ro.webp",
+      "designedCover": true,
       "pdf": "/files/zendegi-name-imam-ali.ro.pdf",
       "source": "https://biblioteca.imamali.ro/ro/books/biografia-succinta-a-comandorului-credinciosilor-imam-ali-pfal/"
     },
@@ -50,6 +53,7 @@
       "year": 2025,
       "pages": 11,
       "cover": "/media/books/zendegi-name-imam-ali.ar.webp",
+      "designedCover": true,
       "pdf": "/files/zendegi-name-imam-ali.ar.pdf",
       "source": "https://biblioteca.imamali.ro/ar/books/%D8%A7%D9%84%D8%B3%D9%8A%D8%B1%D8%A9-%D8%A7%D9%84%D9%85%D9%88%D8%AC%D8%B2%D8%A9-%D9%84%D8%A3%D9%85%D9%8A%D8%B1-%D8%A7%D9%84%D9%85%D8%A4%D9%85%D9%86%D9%8A%D9%86-%D8%A7%D9%84%D8%A5%D9%85%D8%A7%D9%85/"
     }

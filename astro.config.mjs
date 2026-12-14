@@ -41,16 +41,22 @@ const articleDates = new Map(
 // alongside the build and must stay small.
 const DIST = new URL('./dist/', import.meta.url);
 const head = Buffer.alloc(16384);
-const notCanonical = (page) => {
-  const { pathname } = new URL(page);
+/** The start of a built page (its <head>), or undefined when there is none. */
+const builtHead = (pathname) => {
   let fd;
   try {
     fd = openSync(fileURLToPath(new URL(`.${pathname}index.html`, DIST)), 'r');
   } catch {
-    return false;
+    return undefined;
   }
   const html = head.toString('utf8', 0, readSync(fd, head, 0, head.length, 0));
   closeSync(fd);
+  return html;
+};
+const notCanonical = (page) => {
+  const { pathname } = new URL(page);
+  const html = builtHead(pathname);
+  if (html === undefined) return false;
   const canonical = html.match(/<link rel="canonical" href="([^"]*)"/)?.[1];
   return /<meta name="robots" content="[^"]*noindex/.test(html) || (!!canonical && new URL(canonical).pathname !== pathname);
 };
@@ -124,6 +130,13 @@ export default defineConfig({
         if (article) {
           delete item.links;
           item.lastmod = articleDates.get(article[1]);
+        }
+        // Book chapters exist only in the edition's language; the page says when
+        // the library last changed the chapter.
+        if (/\/\w\w\/books\/[^/]+\/\d+\/$/.test(item.url)) {
+          delete item.links;
+          const modified = builtHead(new URL(item.url).pathname)?.match(/<meta property="article:modified_time" content="([^"]+)"/)?.[1];
+          if (modified) item.lastmod = modified;
         }
         // Episodes that exist in only one language: keep self, drop empty twins.
         const ep = item.url.match(/\/(\w\w)\/videos\/(\d+)\/$/);

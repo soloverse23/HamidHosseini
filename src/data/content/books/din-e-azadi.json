@@ -18,6 +18,7 @@
     "ur": "امام علی (ع) فاؤنڈیشن، بخارسٹ"
   },
   "cover": "/media/books/din-e-azadi.webp",
+  "designedCover": true,
   "links": [
     {
       "kind": "read",
@@ -35,6 +36,7 @@
       "year": 2024,
       "pages": 35,
       "cover": "/media/books/din-e-azadi.en.webp",
+      "designedCover": true,
       "pdf": "/files/din-e-azadi.en.pdf",
       "source": "https://biblioteca.imamali.ro/en/books/the-religion-of-freedom-and-freedom-of-religion-in-quran/"
     },
@@ -44,6 +46,7 @@
       "year": 2024,
       "pages": 35,
       "cover": "/media/books/din-e-azadi.ro.webp",
+      "designedCover": true,
       "pdf": "/files/din-e-azadi.ro.pdf",
       "source": "https://biblioteca.imamali.ro/ro/books/religia-libertatii-si-libertatea-religioasa-in-coran/"
     },
@@ -52,6 +55,7 @@
       "year": 2024,
       "pages": 20,
       "cover": "/media/books/din-e-azadi.ar.webp",
+      "designedCover": true,
       "pdf": "/files/din-e-azadi.ar.pdf",
       "source": "https://biblioteca.imamali.ro/ar/books/%D8%AF%D9%8A%D9%86-%D8%A7%D9%84%D8%AD%D8%B1%D9%8A%D8%A9-%D9%88%D8%A7%D9%84%D8%AD%D8%B1%D9%8A%D8%A9-%D8%A7%D9%84%D8%AF%D9%8A%D9%86%DB%8C%D8%A9-%D9%81%D9%8A-%D8%A7%D9%84%D9%82%D8%B1%D8%A2%D9%86/"
     }

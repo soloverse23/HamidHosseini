@@ -20,6 +20,8 @@ export interface Labels {
   verses: string;
   notTranslated: string;
   episode: string;
+  /** "Chapter {n}" */
+  chapter: string;
   on: string;
   work: Record<string, string>;
   sessions: string;
@@ -458,6 +460,19 @@ export function toHit(d: PFData, terms: string[], ctx: Ctx, full: boolean): Hit 
         bodyHtml: m.text ? marked(m.text, terms, full ? 260 : 130) : undefined,
         bodyLang: 'fa',
         image: full ? m.image : undefined,
+      };
+    }
+    case 'chapter': {
+      return {
+        href: d.url,
+        external: false,
+        type,
+        kind: 'article',
+        eyebrow: [m.book, L.chapter.replace('{n}', n(m.n))],
+        titleHtml: marked(m.title, terms),
+        titleLang: m.lang,
+        bodyHtml: m.text ? marked(m.text, terms, full ? 260 : 130) : undefined,
+        bodyLang: m.lang,
       };
     }
     case 'work': {
