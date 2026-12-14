@@ -21,7 +21,7 @@
   "links": [
     {
       "kind": "read",
-      "url": "https://biblioteca.imamali.ro/%d8%b2%d9%86%d8%af%da%af%db%8c%d9%86%d8%a7%d9%85%d9%87-%d9%85%d8%ae%d8%aa%d8%b5%d8%b1-%d8%a7%d9%85%db%8c%d8%b1%d8%a7%d9%84%d9%85%d8%a4%d9%85%d9%86%db%8c%d9%86-%d8%a7%d9%85%d8%a7%d9%85-%d8%b9%d9%84/?lang=fa"
+      "url": "https://biblioteca.imamali.ro/fa/books/%D8%B2%D9%86%D8%AF%DA%AF%DB%8C%D9%86%D8%A7%D9%85%D9%87-%D9%85%D8%AE%D8%AA%D8%B5%D8%B1-%D8%A7%D9%85%DB%8C%D8%B1%D8%A7%D9%84%D9%85%D8%A4%D9%85%D9%86%DB%8C%D9%86-%D8%A7%D9%85%D8%A7%D9%85-%D8%B9%D9%84/"
     },
     {
       "kind": "pdf",
@@ -35,7 +35,7 @@
       "pages": 11,
       "cover": "/media/books/zendegi-name-imam-ali.en.webp",
       "pdf": "/files/zendegi-name-imam-ali.en.pdf",
-      "source": "https://biblioteca.imamali.ro/a-brief-biography-of-the-commander-of-the-faithful-imam-ali-pbuh/?lang=en"
+      "source": "https://biblioteca.imamali.ro/en/books/a-brief-biography-of-the-commander-of-the-faithful-imam-ali-pbuh/"
     },
     "ro": {
       "title": "Biografia succintă a Comandorului Credincioșilor, Imam Ali (pfal)",
@@ -43,7 +43,7 @@
       "pages": 13,
       "cover": "/media/books/zendegi-name-imam-ali.ro.webp",
       "pdf": "/files/zendegi-name-imam-ali.ro.pdf",
-      "source": "https://biblioteca.imamali.ro/biografia-succinta-a-comandorului-credinciosilor-imam-ali-pfal/"
+      "source": "https://biblioteca.imamali.ro/ro/books/biografia-succinta-a-comandorului-credinciosilor-imam-ali-pfal/"
     },
     "ar": {
       "title": "السيرة الموجزة لأمير المؤمنين الإمام علي (عليه السلام)",
@@ -51,7 +51,7 @@
       "pages": 11,
       "cover": "/media/books/zendegi-name-imam-ali.ar.webp",
       "pdf": "/files/zendegi-name-imam-ali.ar.pdf",
-      "source": "https://biblioteca.imamali.ro/السيرة-الموجزة-لأمير-المؤمنين-الإمام/?lang=ar"
+      "source": "https://biblioteca.imamali.ro/ar/books/%D8%A7%D9%84%D8%B3%D9%8A%D8%B1%D8%A9-%D8%A7%D9%84%D9%85%D9%88%D8%AC%D8%B2%D8%A9-%D9%84%D8%A3%D9%85%D9%8A%D8%B1-%D8%A7%D9%84%D9%85%D8%A4%D9%85%D9%86%D9%8A%D9%86-%D8%A7%D9%84%D8%A5%D9%85%D8%A7%D9%85/"
     }
   }
 }

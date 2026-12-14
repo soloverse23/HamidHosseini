@@ -23,11 +23,22 @@
   "links": [
     {
       "kind": "read",
-      "url": "https://biblioteca.imamali.ro/%d8%ad%d8%b3%db%8c%d9%86-%d8%b9%d9%84%db%8c%d9%87%d8%a7%d9%84%d8%b3%d9%84%d8%a7%d9%85%d8%8c-%da%a9%d8%b4%d8%aa%db%8c-%d9%86%d8%ac%d8%a7%d8%aa/?lang=fa"
+      "url": "https://biblioteca.imamali.ro/fa/books/%D8%AD%D8%B3%DB%8C%D9%86-%D8%B9%D9%84%DB%8C%D9%87%D8%A7%D9%84%D8%B3%D9%84%D8%A7%D9%85%D8%8C-%DA%A9%D8%B4%D8%AA%DB%8C-%D9%86%D8%AC%D8%A7%D8%AA/"
     },
     {
       "kind": "pdf",
       "url": "/files/keshti-nejat.pdf"
     }
-  ]
+  ],
+  "translations": {
+    "ar": {
+      "title": "سفينة النجاة",
+      "year": 2026,
+      "pages": 110,
+      "cover": "/media/books/keshti-nejat.ar.webp",
+      "designedCover": true,
+      "pdf": "/files/keshti-nejat.ar.pdf",
+      "source": "https://biblioteca.imamali.ro/ar/books/%D8%B3%D9%81%D9%8A%D9%86%D8%A9-%D8%A7%D9%84%D9%86%D8%AC%D8%A7%D8%A9/"
+    }
+  }
 }

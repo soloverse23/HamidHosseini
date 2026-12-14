@@ -21,7 +21,7 @@
   "links": [
     {
       "kind": "read",
-      "url": "https://biblioteca.imamali.ro/%d9%be%db%8c%d8%a7%d9%85%d8%a2%d9%88%d8%b1-%d9%85%d9%87%d8%b1%d8%a8%d8%a7%d9%86%db%8c/?lang=fa"
+      "url": "https://biblioteca.imamali.ro/fa/books/%D9%BE%DB%8C%D8%A7%D9%85%D8%A2%D9%88%D8%B1-%D9%85%D9%87%D8%B1%D8%A8%D8%A7%D9%86%DB%8C/"
     },
     {
       "kind": "pdf",
@@ -35,7 +35,7 @@
       "pages": 9,
       "cover": "/media/books/payam-avar-e-mehrabani.en.webp",
       "pdf": "/files/payam-avar-e-mehrabani.en.pdf",
-      "source": "https://biblioteca.imamali.ro/the-messenger-of-kindness/?lang=en"
+      "source": "https://biblioteca.imamali.ro/en/books/the-messenger-of-kindness/"
     },
     "ro": {
       "title": "Mesagerul bunătății",
@@ -43,7 +43,7 @@
       "pages": 9,
       "cover": "/media/books/payam-avar-e-mehrabani.ro.webp",
       "pdf": "/files/payam-avar-e-mehrabani.ro.pdf",
-      "source": "https://biblioteca.imamali.ro/mesagerul-bunatatii/"
+      "source": "https://biblioteca.imamali.ro/ro/books/mesagerul-bunatatii/"
     },
     "ar": {
       "title": "رسول الرحمة",
@@ -51,7 +51,7 @@
       "pages": 7,
       "cover": "/media/books/payam-avar-e-mehrabani.ar.webp",
       "pdf": "/files/payam-avar-e-mehrabani.ar.pdf",
-      "source": "https://biblioteca.imamali.ro/رسول-الرحمة/?lang=ar"
+      "source": "https://biblioteca.imamali.ro/ar/books/%D8%B1%D8%B3%D9%88%D9%84-%D8%A7%D9%84%D8%B1%D8%AD%D9%85%D8%A9/"
     }
   }
 }

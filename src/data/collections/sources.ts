@@ -1,5 +1,5 @@
 // Series published on the YouTube channel of the Imam Ali Foundation in
-// Bucharest (listed on imamali.ro/ویدیو), shown to Persian readers only.
+// Bucharest (listed on imamali.ro/fa/media/videos/), shown to Persian readers only.
 // scripts/fetch/playlists.ts reads this list and stores each series' videos in
 // ./fa.json. A new series is one more entry here, then `npm run fetch:playlists`.
 
