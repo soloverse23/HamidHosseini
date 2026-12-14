@@ -1,14 +1,25 @@
 ---
 // One question: the short answer first (what answer engines quote), then the
 // full answer and its sources.
+//
+// A question answered from one of his books carries the book's own words
+// (lib/content checks them against the chapter at build time), says which
+// chapter they come from, and links that chapter and the book on this site.
+// The page is the answer's home: its canonical is its own address.
+import BookCover from '../../../components/BookCover.astro';
+import Icon from '../../../components/Icon.astro';
 import { PROJECTS } from '../../../data/projects';
 import { type Locale } from '../../../i18n/locales';
 import { t } from '../../../i18n/strings';
 import Base from '../../../layouts/Base.astro';
-import { QUESTIONS, sourceHref, type Question } from '../../../lib/content';
+import { chapterPath } from '../../../lib/book-text';
+import { books } from '../../../lib/books';
+import { QUESTIONS, bookRef, questionsFromBook, questionsIn, sourceHref, type Question } from '../../../lib/content';
+import { num } from '../../../lib/format';
 import { href } from '../../../lib/paths';
 import { personRef } from '../../../lib/schema';
 import { excerpt } from '../../../lib/text';
+import '../../../styles/lapis.css';
 
 export function getStaticPaths() {
   return QUESTIONS.map((q) => ({ params: { lang: q.lang, slug: q.slug }, props: { q } }));
@@ -16,100 +27,481 @@ export function getStaticPaths() {
 const locale = Astro.params.lang as Locale;
 const { q } = Astro.props as { q: Question };
 const s = t(locale);
-const url = new URL(href(locale, `qa/${q.slug}`), Astro.site).toString();
+const site = Astro.site!;
+const abs = (p: string) => new URL(p, site).toString();
+const path = `qa/${q.slug}`;
+const url = abs(href(locale, path));
 const muin = PROJECTS.find((p) => p.id === 'muin')!;
 const paras = (q.answer ?? '').split(/\n\s*\n/).map((p) => p.trim()).filter(Boolean);
+const words = [q.short, ...paras].join(' ').split(/\s+/).filter(Boolean).length;
+const minutes = Math.max(1, Math.round(words / 200));
+
+// The book the answer is drawn from, if any: its first book source.
+const bookSource = q.sources?.find((x) => x.kind === 'book');
+const ref = bookSource && bookRef(bookSource, locale);
+const book = ref && books.find((b) => b.id === ref.bookId);
+const edition = book?.editions.find((e) => e.key === ref!.key);
+const chapterHref = ref ? href(locale, chapterPath(ref.bookId, ref.chapter.n)) : '';
+const bookHref = ref ? href(locale, `books/${ref.bookId}`) : '';
+const comma = ['fa', 'ar', 'ur'].includes(locale) ? '، ' : ', ';
+const extraChapters = (q.sources ?? [])
+  .filter((x) => x.kind === 'book' && x !== bookSource)
+  .map((x) => ({ x, r: bookRef(x, locale) }))
+  .filter((c) => c.r);
+const otherSources = (q.sources ?? []).filter((x) => x.kind !== 'book');
+// Related: the same book's other questions first, then the rest, at most six.
+const sameBook = ref ? questionsFromBook(ref.bookId, locale).filter((x) => x.slug !== q.slug) : [];
+const related = [...sameBook, ...questionsIn(locale).filter((x) => x.slug !== q.slug && !sameBook.includes(x))].slice(0, 6);
+
+const chapterNode =
+  ref && edition
+    ? {
+        '@type': 'Chapter',
+        '@id': `${abs(chapterHref)}#chapter`,
+        name: ref.chapter.title,
+        url: abs(chapterHref),
+        author: personRef(site),
+        isPartOf: { '@type': 'Book', '@id': `${abs(href('en', `books/${ref.bookId}`))}#book`, name: edition.title, url: abs(bookHref), inLanguage: edition.lang, author: personRef(site) },
+      }
+    : undefined;
+const citations = [
+  ...(chapterNode ? [chapterNode] : []),
+  ...extraChapters.map(({ r }) => ({ '@type': 'Chapter', name: r!.chapter.title, url: abs(href(locale, chapterPath(r!.bookId, r!.chapter.n))) })),
+  ...otherSources.map((x) => abs(sourceHref(x, locale))),
+];
 ---
 
 <Base
   locale={locale}
-  path={`qa/${q.slug}`}
+  path={path}
   alternates={false}
+  locales={[locale]}
   switchPath="qa"
   title={q.question}
   description={excerpt(q.short, 158)}
+  image={edition?.cover}
+  imageAlt={edition?.title}
   ogType="article"
   published={q.date}
+  modified={q.date}
   crumbs={[
     { name: s.qa.title, path: 'qa' },
-    { name: q.question, path: `qa/${q.slug}` },
+    { name: q.question, path },
   ]}
   jsonLd={{
     '@context': 'https://schema.org',
     '@type': 'QAPage',
+    '@id': `${url}#page`,
+    url,
+    name: q.question,
+    description: excerpt(q.short, 158),
     inLanguage: locale,
+    author: personRef(site),
+    ...(q.date ? { datePublished: q.date, dateModified: q.date } : {}),
+    ...(edition?.cover ? { primaryImageOfPage: abs(edition.cover) } : {}),
+    ...(q.keywords?.length ? { keywords: q.keywords.join(', ') } : {}),
+    // The question and its short answer are what an assistant reads aloud.
+    speakable: { '@type': 'SpeakableSpecification', cssSelector: ['h1', '.qa-short__text'] },
+    ...(chapterNode ? { isBasedOn: chapterNode['@id'] } : {}),
+    isPartOf: { '@type': 'CollectionPage', '@id': `${abs(href(locale, 'qa'))}#page`, url: abs(href(locale, 'qa')), name: s.qa.title },
     mainEntity: {
       '@type': 'Question',
       name: q.question,
       text: q.question,
+      ...(q.keywords?.length ? { alternateName: q.keywords } : {}),
       answerCount: 1,
       ...(q.date ? { datePublished: q.date } : {}),
-      author: personRef(Astro.site),
+      author: personRef(site),
       acceptedAnswer: {
         '@type': 'Answer',
         text: [q.short, ...paras].join('\n\n'),
-        url,
-        author: personRef(Astro.site),
+        url: `${url}#answer`,
+        author: personRef(site),
         ...(q.date ? { datePublished: q.date } : {}),
-        ...(q.sources?.length ? { citation: q.sources.map((x) => new URL(sourceHref(x), Astro.site).toString()) } : {}),
+        ...(citations.length ? { citation: citations } : {}),
       },
     },
   }}
 >
-  <article class="wrap answer">
-    <p class="crumb meta"><a href={href(locale, 'qa')}>{s.qa.all}</a></p>
-    <h1>{q.question}</h1>
-    <p class="short">{q.short}</p>
-    {paras.map((p) => <p>{p}</p>)}
+  <header class="qa-band lapis" style={edition ? `--tone: ${edition.tone}` : undefined}>
+    {edition && <div class="lapis__glow" aria-hidden="true" />}
+    <div class="wrap qa-band__inner">
+      <div class="qa-band__text">
+        <a class="lapis__label qa-band__label" href={href(locale, 'qa')}>{s.qa.title}</a>
+        <h1 class="qa-band__title">{q.question}</h1>
+        <p class="qa-band__meta">
+          <span>{s.name}</span>
+          {edition && <span>{edition.title}</span>}
+          <span>{s.minutes(num(locale, minutes))}</span>
+        </p>
+      </div>
+      {
+        edition && (
+          <a class="qa-band__cover" href={bookHref} tabindex="-1" aria-hidden="true" style="--cover-w: 7rem; --cover-h: 9.5rem">
+            <BookCover edition={edition} />
+          </a>
+        )
+      }
+    </div>
+  </header>
+
+  <div class="wrap qa-page">
+    <article class="qa-main">
+      <section id="answer" class="qa-short" aria-labelledby="short-h" lang={edition?.lang} dir={edition?.dir}>
+        <p id="short-h" class="dash-label">{s.qa.shortAnswer}</p>
+        <p class="qa-short__text">{q.short}</p>
+        {
+          ref && edition && (
+            <p class="qa-short__said">
+              — {`${s.name}${comma}`}
+              <a href={chapterHref}>{s.qa.chapterOf(ref.chapter.title, edition.title)}</a>
+            </p>
+          )
+        }
+      </section>
+
+      {
+        paras.length > 0 && (
+          <section class="qa-words" aria-labelledby="words-h" lang={edition?.lang} dir={edition?.dir}>
+            {ref && <h2 id="words-h">{s.qa.inWords}</h2>}
+            <div class:list={['qa-words__body', { quoted: !!ref }]}>
+              {paras.map((p) => (
+                <p>{p}</p>
+              ))}
+            </div>
+          </section>
+        )
+      }
+
+      {
+        ref && edition && book && (
+          <section class="qa-from card-lift" aria-label={s.qa.fromBook}>
+            <a class="qa-from__cover" href={bookHref} tabindex="-1" aria-hidden="true" style="--cover-w: 5.5rem; --cover-h: 7.5rem">
+              <BookCover edition={edition} flat />
+            </a>
+            <div class="qa-from__text">
+              <p class="dash-label">{s.qa.fromBook}</p>
+              <p class="qa-from__title">
+                <a href={bookHref}>{edition.title}</a>
+              </p>
+              <ul class="qa-from__chapters">
+                <li>
+                  <a href={sourceHref(bookSource!, locale)}>{ref.chapter.title}</a>
+                </li>
+                {extraChapters.map(({ x, r }) => (
+                  <li>
+                    <a href={sourceHref(x, locale)}>{r!.chapter.title}</a>
+                  </li>
+                ))}
+              </ul>
+              <p class="qa-from__btns">
+                <a class="btn btn--primary" href={sourceHref(bookSource!, locale)}>
+                  <Icon name="book" />
+                  {s.qa.readChapter}
+                </a>
+                <a class="btn" href={bookHref}>{s.qa.aboutBook}</a>
+              </p>
+            </div>
+          </section>
+        )
+      }
+
+      {
+        otherSources.length > 0 && (
+          <section class="qa-sources">
+            <h2>{s.qa.sources}</h2>
+            <ul>
+              {otherSources.map((x) => (
+                <li>
+                  <a href={sourceHref(x, locale)}>{x.label ?? x.ref}</a>
+                </li>
+              ))}
+            </ul>
+          </section>
+        )
+      }
+    </article>
+
     {
-      q.sources?.length ? (
-        <section>
-          <h2>{s.qa.sources}</h2>
-          <ul class="sources">
-            {q.sources.map((x) => (
-              <li>
-                <a href={sourceHref(x)}>{x.label ?? x.ref}</a>
+      related.length > 0 && (
+        <nav class="qa-related" aria-labelledby="related-h">
+          <div class="sect-head">
+            <h2 id="related-h">{sameBook.length ? s.qa.more : s.qa.title}</h2>
+            <a href={href(locale, 'qa')}>{s.qa.all}</a>
+          </div>
+          <ul class="qa-related__list">
+            {related.map((x) => (
+              <li class="card-lift">
+                <a href={href(locale, `qa/${x.slug}`)}>
+                  <span>{x.question}</span>
+                  <span class="qa-related__go" aria-hidden="true">
+                    <Icon name="arrow" />
+                  </span>
+                </a>
               </li>
             ))}
           </ul>
-        </section>
-      ) : null
+        </nav>
+      )
     }
-    <aside class="ask">
-      <a class="btn" href={muin.url} rel="noopener" target="_blank">{s.qa.ask}</a>
+
+    <aside class="qa-ask">
       <p class="meta">{s.qa.askLede}</p>
+      <a class="btn" href={muin.url} rel="noopener" target="_blank">{s.qa.ask}</a>
     </aside>
-  </article>
+  </div>
 </Base>
 
 <style>
-  .answer {
-    max-width: var(--measure);
-    display: grid;
-    gap: var(--space-4);
-    line-height: 1.9;
+  /* ---------- The band: the question, where the answer comes from ---------- */
+  .qa-band {
+    margin-block-start: calc(-1 * var(--space-7));
+    padding-block: var(--space-7);
   }
-  .crumb a,
-  .sources a {
+  .qa-band__inner {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: center;
+    gap: var(--space-6);
+    max-width: 62.5rem;
+  }
+  .qa-band__text {
+    display: grid;
+    gap: var(--space-3);
+    justify-items: start;
+  }
+  .qa-band__label {
+    text-decoration: none;
+  }
+  .qa-band__label:hover {
+    color: #fff;
+  }
+  .qa-band__title {
+    color: var(--on);
+    font-family: var(--font-persian);
+    font-size: clamp(1.9rem, 1.4rem + 2vw, 3rem);
+    font-weight: 700;
+    line-height: 1.45;
+    text-wrap: balance;
+  }
+  :root[dir='ltr'] .qa-band__title {
+    font-family: var(--font-serif);
+    font-weight: 500;
+    line-height: 1.15;
+    letter-spacing: -0.02em;
+  }
+  .qa-band__meta {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-1) var(--space-3);
+    font-size: var(--step--1);
+    color: var(--on-2);
+  }
+  .qa-band__meta > span + span::before {
+    content: '·';
+    margin-inline-end: var(--space-3);
+    color: var(--on-3);
+  }
+  .qa-band__cover {
+    display: flex;
+    justify-content: center;
+  }
+  @media (max-width: 40rem) {
+    .qa-band {
+      padding-block: var(--space-6);
+    }
+    .qa-band__cover {
+      display: none;
+    }
+    .qa-band__inner {
+      grid-template-columns: 1fr;
+    }
+  }
+
+  /* ---------- The answer ---------- */
+  .qa-page {
+    display: grid;
+    gap: var(--space-7);
+    padding-block: var(--space-6) var(--space-8);
+  }
+  .qa-main {
+    display: grid;
+    gap: var(--space-6);
+    width: 100%;
+    max-width: 42rem;
+    margin-inline: auto;
+  }
+  .qa-short {
+    display: grid;
+    gap: var(--space-3);
+    padding: var(--space-5) var(--space-5) var(--space-4);
+    border-radius: 14px;
+    background: var(--accent-wash);
+    box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--accent) 22%, transparent);
+  }
+  .qa-short__text {
+    font-family: var(--font-naskh);
+    font-size: 1.35rem;
+    line-height: 2.05;
+    color: var(--ink);
+    white-space: pre-line;
+  }
+  .qa-short[dir='ltr'] .qa-short__text {
+    font-family: var(--font-serif);
+    line-height: 1.7;
+  }
+  .qa-short__said {
+    font-size: var(--step--1);
+    color: var(--ink-2);
+  }
+  .qa-short__said a {
     color: var(--accent);
   }
-  h1 {
-    font-size: var(--step-3);
-    line-height: 1.3;
-  }
-  .short {
-    padding: var(--space-4);
-    border-inline-start: 3px solid var(--accent);
-    background: var(--paper-2);
+
+  .qa-words h2 {
     font-size: var(--step-1);
+    font-weight: 700;
+    margin-block-end: var(--space-4);
   }
-  h2 {
-    font-size: var(--step-0);
+  .qa-words__body {
+    font-family: var(--font-naskh);
+    font-size: 1.2rem;
+    line-height: 2.15;
+    color: var(--ink);
   }
-  .ask {
+  .qa-words[dir='ltr'] .qa-words__body {
+    font-family: var(--font-serif);
+    line-height: 1.8;
+  }
+  .qa-words__body p {
+    position: relative;
+    margin-block: 0 1.1em;
+    white-space: pre-line;
+  }
+  /* A thin rule beside each passage: it is quoted, not paraphrased. */
+  .qa-words__body.quoted p {
+    padding-inline-start: var(--space-5);
+  }
+  .qa-words__body.quoted p::before {
+    content: '';
+    position: absolute;
+    inset-block: 0.5em;
+    inset-inline-start: 0;
+    width: 2px;
+    border-radius: 2px;
+    background: color-mix(in srgb, var(--accent) 35%, transparent);
+  }
+
+  .qa-from {
+    display: flex;
+    gap: var(--space-5);
+    align-items: center;
+    padding: var(--space-5);
+  }
+  .qa-from__cover {
+    flex: none;
+    width: var(--cover-w);
+  }
+  .qa-from__text {
     display: grid;
     gap: var(--space-2);
     justify-items: start;
-    margin-block-start: var(--space-5);
+  }
+  .qa-from__text p {
+    margin: 0;
+  }
+  .qa-from__title {
+    font-size: var(--step-1);
+    font-weight: 700;
+  }
+  .qa-from__title a {
+    color: var(--ink);
+    text-decoration: none;
+  }
+  .qa-from__title a:hover {
+    color: var(--accent);
+  }
+  .qa-from__chapters {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    font-size: var(--step--1);
+  }
+  .qa-from__chapters a {
+    color: var(--ink-2);
+  }
+  .qa-from__btns {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-2);
+    margin-block-start: var(--space-2) !important;
+  }
+  @media (max-width: 30rem) {
+    .qa-from {
+      flex-direction: column;
+      align-items: start;
+    }
+  }
+
+  .qa-sources ul {
+    margin: 0;
+    padding-inline-start: 1.2em;
+  }
+  .qa-sources a {
+    color: var(--accent);
+  }
+
+  /* ---------- More questions ---------- */
+  .qa-related {
+    width: 100%;
+    max-width: 62.5rem;
+    margin-inline: auto;
+    padding-block-start: var(--space-6);
+    border-block-start: 1px solid var(--rule);
+  }
+  .qa-related__list {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, 17rem), 1fr));
+    gap: var(--space-3);
+  }
+  .qa-related__list a {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-3);
+    height: 100%;
+    padding: var(--space-4) var(--space-5);
+    color: var(--ink);
+    text-decoration: none;
+    font-weight: 600;
+    line-height: 1.7;
+  }
+  .qa-related__go {
+    flex: none;
+    color: var(--accent);
+  }
+  :root[dir='rtl'] .qa-related__go :global(svg) {
+    transform: scaleX(-1);
+  }
+
+  .qa-ask {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-3) var(--space-5);
+    width: 100%;
+    max-width: 62.5rem;
+    margin-inline: auto;
+    padding: var(--space-5);
+    border-radius: 14px;
+    background: var(--paper-2);
+    box-shadow: 0 0 0 1px var(--rule);
+  }
+  .qa-ask p {
+    margin: 0;
   }
 </style>

@@ -5,6 +5,7 @@
 // Every other edition can be opened here too. The other books follow on a
 // shelf to browse on to.
 import BookCover from '../../../components/BookCover.astro';
+import BookQuestions from '../../../components/BookQuestions.astro';
 import BookReader from '../../../components/BookReader.astro';
 import Icon from '../../../components/Icon.astro';
 import { LOCALES, type Locale } from '../../../i18n/locales';
@@ -15,6 +16,7 @@ import { chapterPath, textOf } from '../../../lib/book-text';
 import { books, editionFor, languageName, TRANSLATION_REQUESTS, type Book } from '../../../lib/books';
 import { num, year } from '../../../lib/format';
 import { href } from '../../../lib/paths';
+import { questionsFromBook } from '../../../lib/content';
 import { personRef } from '../../../lib/schema';
 
 export function getStaticPaths() {
@@ -38,6 +40,7 @@ const chapterHref = (n: number) => href(text!.lang, chapterPath(book.id, n));
 const elsewhere = book.links.filter((l) => l.kind !== 'pdf' || !l.url.startsWith('/'));
 const otherEditions = book.editions.filter((e) => e !== edition && e.pdf);
 const others = books.filter((b) => b.id !== book.id);
+const questions = questionsFromBook(book.id, edition.lang);
 const site = Astro.site!;
 const path = `books/${book.id}`;
 const pageUrl = new URL(href(locale, path), site).toString();
@@ -306,6 +309,14 @@ const heading = gloss ? `${edition.title} (${gloss})` : edition.title;
             ))}
           </ol>
         </section>
+      )
+    }
+
+    {
+      questions.length > 0 && (
+        <div class="wrap questions">
+          <BookQuestions locale={locale} questions={questions} />
+        </div>
       )
     }
 
@@ -657,6 +668,9 @@ const heading = gloss ? `${edition.title} (${gloss})` : edition.title;
   }
 
   /* ---------- The text, chapter by chapter ---------- */
+  .questions {
+    margin-block: var(--space-6);
+  }
   .contents {
     margin-block-start: var(--space-8);
     display: grid;

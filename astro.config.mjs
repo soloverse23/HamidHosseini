@@ -2,7 +2,7 @@ import { defineConfig } from 'astro/config';
 import sitemap from '@astrojs/sitemap';
 import pdfjs from './scripts/pdfjs/integration.ts';
 import search from './scripts/search/integration.ts';
-import { closeSync, openSync, readFileSync, readSync, renameSync } from 'node:fs';
+import { closeSync, openSync, readdirSync, readFileSync, readSync, renameSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { PRODUCTION_URL } from './src/lib/site.ts';
 import { isThin } from './src/lib/text.ts';
@@ -27,6 +27,15 @@ const verseDates = new Map(
 );
 
 // kalaam.ir articles: last edit on the blog (stored as Tehran local time).
+// Questions and answers (src/data/content/qa): the date each was written.
+const QA_DIR = new URL('./src/data/content/qa/', import.meta.url);
+const qaDates = new Map(
+  readdirSync(QA_DIR)
+    .filter((f) => f.endsWith('.json'))
+    .map((f) => JSON.parse(readFileSync(new URL(f, QA_DIR), 'utf8')))
+    .filter((q) => q.date && !q.draft)
+    .map((q) => [`${q.lang}/${q.slug}`, q.date]),
+);
 const articleDates = new Map(
   JSON.parse(readFileSync(new URL('./src/data/kalaam.json', import.meta.url), 'utf8')).items.map((i) => [
     String(i.id),
@@ -72,6 +81,7 @@ const SITEMAP_SECTIONS = {
   articles: section(/^\/\w\w\/articles\//),
   videos: section(/^\/\w\w\/(videos|series|shorts)\//),
   books: section(/^\/\w\w\/books\//),
+  qa: section(/^\/\w\w\/qa\//),
 };
 
 // The index is served at the conventional /sitemap.xml (the plugin can only name
@@ -131,12 +141,11 @@ export default defineConfig({
           delete item.links;
           item.lastmod = articleDates.get(article[1]);
         }
-        // Book chapters exist only in the edition's language; the page says when
-        // the library last changed the chapter.
-        if (/\/\w\w\/books\/[^/]+\/\d+\/$/.test(item.url)) {
+        // A question lives in its own language only; its date is when it was answered.
+        const qa = item.url.match(/\/(\w\w)\/qa\/([^/]+)\/$/);
+        if (qa) {
           delete item.links;
-          const modified = builtHead(new URL(item.url).pathname)?.match(/<meta property="article:modified_time" content="([^"]+)"/)?.[1];
-          if (modified) item.lastmod = modified;
+          item.lastmod = qaDates.get(`${qa[1]}/${qa[2]}`);
         }
         // Episodes that exist in only one language: keep self, drop empty twins.
         const ep = item.url.match(/\/(\w\w)\/videos\/(\d+)\/$/);

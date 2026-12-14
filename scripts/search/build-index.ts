@@ -43,6 +43,7 @@ import { CATEGORIES, SERIES, SERIES_KEYS } from '../../src/data/articles';
 import { articles } from '../../src/lib/articles';
 import { collectionsFor, seriesPages } from '../../src/lib/collections';
 import { allTexts, chapterPath } from '../../src/lib/book-text';
+import { QUESTIONS, bookRef } from '../../src/lib/content';
 
 type Meta = Record<string, string | number | undefined>;
 interface Rec {
@@ -277,6 +278,25 @@ for (const ed of allTexts()) {
       date: `${work.year}-07-01`,
     });
   }
+}
+
+/* ---------- Questions and answers ---------- */
+
+// Found by the question, the ways people phrase it, and the answer.
+for (const q of QUESTIONS) {
+  const b = q.sources?.find((x) => x.kind === 'book');
+  const r = b && bookRef(b, q.lang);
+  const work = r && BOOKS.find((w) => w.id === r.bookId);
+  const book = work ? (q.lang === work.lang ? work.title[work.lang] : work.translations?.[q.lang]?.title) ?? '' : '';
+  records.push({
+    url: `/${q.lang}/qa/${q.slug}/`,
+    type: 'writings',
+    lang: [q.lang],
+    title: q.question,
+    body: [...(q.keywords ?? []), q.short, q.answer ?? '', book].join(' '),
+    meta: { kind: 'question', title: q.question, text: q.short, book, lang: q.lang },
+    date: q.date,
+  });
 }
 
 /* ---------- Articles (kalaam.ir) ---------- */

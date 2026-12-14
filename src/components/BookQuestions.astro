@@ -1,0 +1,68 @@
+---
+// Questions answered from a book (or one of its chapters), listed on its
+// pages. Each links to the question's own page, where the answer is the
+// book's own words.
+import type { Locale } from '../i18n/locales';
+import { LOCALE_META } from '../i18n/locales';
+import { t } from '../i18n/strings';
+import type { Question } from '../lib/content';
+import { href } from '../lib/paths';
+
+interface Props {
+  locale: Locale;
+  questions: Question[];
+  /** A chapter's list, rather than the whole book's */
+  chapter?: boolean;
+}
+const { locale, questions, chapter = false } = Astro.props;
+const s = t(locale);
+const id = chapter ? 'chapter-questions' : 'book-questions';
+---
+
+{
+  questions.length > 0 && (
+    <section class="bq" aria-labelledby={id}>
+      <h2 id={id} class="dash-label">{chapter ? s.qa.chapterQuestions : s.qa.bookQuestions}</h2>
+      <ul class="bq__list">
+        {questions.map((q) => (
+          <li lang={q.lang} dir={LOCALE_META[q.lang].dir}>
+            <a href={href(q.lang, `qa/${q.slug}`)}>{q.question}</a>
+          </li>
+        ))}
+      </ul>
+    </section>
+  )
+}
+
+<style>
+  .bq {
+    display: grid;
+    gap: var(--space-3);
+  }
+  .bq h2 {
+    font-size: var(--step--1);
+    margin: 0;
+  }
+  .bq__list {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: grid;
+    gap: var(--space-2);
+  }
+  .bq__list a {
+    color: var(--accent);
+    text-decoration: none;
+    line-height: 1.6;
+  }
+  .bq__list a:hover {
+    text-decoration: underline;
+  }
+  .bq__list li::before {
+    content: '؟ ';
+    color: var(--ink-3);
+  }
+  .bq__list li[dir='ltr']::before {
+    content: '? ';
+  }
+</style>

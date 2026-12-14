@@ -1,22 +1,61 @@
 ---
-// Questions and answers in the reader's language. Built only for languages
-// that have at least one question.
+// Questions and answers in the reader's language, as a blog: the newest
+// answer first and large, then every other one as a post with its excerpt,
+// source and date. Built only for languages that have at least one question.
+//
+// The list is marked up as a list only: every question carries its own
+// QAPage markup on its page, so no question is marked up twice.
+import BookCover from '../../../components/BookCover.astro';
 import Chapter from '../../../components/Chapter.astro';
+import Icon from '../../../components/Icon.astro';
 import { PROJECTS } from '../../../data/projects';
 import { LOCALES, type Locale } from '../../../i18n/locales';
 import { t } from '../../../i18n/strings';
 import Base from '../../../layouts/Base.astro';
-import { questionsIn } from '../../../lib/content';
+import { books } from '../../../lib/books';
+import { bookRef, questionsIn, type Question } from '../../../lib/content';
+import { date, num } from '../../../lib/format';
 import { href } from '../../../lib/paths';
+import '../../../styles/lapis.css';
 
 export function getStaticPaths() {
   return LOCALES.filter((l) => questionsIn(l).length).map((lang) => ({ params: { lang } }));
 }
 const locale = Astro.params.lang as Locale;
 const s = t(locale);
-const list = questionsIn(locale);
 const muin = PROJECTS.find((p) => p.id === 'muin')!;
 const locales = LOCALES.filter((l) => questionsIn(l).length);
+const site = Astro.site!;
+
+// Newest first; questions of the same day keep the order they were written in.
+const list = questionsIn(locale)
+  .map((q, i) => ({ q, i }))
+  .sort((a, b) => (b.q.date ?? '').localeCompare(a.q.date ?? '') || a.i - b.i)
+  .map(({ q }) => q);
+
+const post = (q: Question) => {
+  const b = q.sources?.find((x) => x.kind === 'book');
+  const r = b && bookRef(b, q.lang);
+  const book = r && books.find((x) => x.id === r.bookId);
+  const edition = book?.editions.find((e) => e.key === r!.key);
+  const words = [q.short, q.answer ?? ''].join(' ').split(/\s+/).filter(Boolean).length;
+  return {
+    q,
+    edition,
+    source: edition?.title,
+    href: href(locale, `qa/${q.slug}`),
+    when: q.date ? date(locale, q.date) : undefined,
+    minutes: s.minutes(num(locale, Math.max(1, Math.round(words / 200)))),
+  };
+};
+const posts = list.map(post);
+const [lead, ...rest] = posts;
+const clip = (x: string, n: number) => {
+  const flat = x.replace(/\s+/g, ' ').trim();
+  if (flat.length <= n) return flat;
+  const cut = flat.lastIndexOf(' ', n);
+  return `${flat.slice(0, cut > n * 0.6 ? cut : n).replace(/[\s،,؛;:.]+$/u, '')}…`;
+};
 ---
 
 <Base
@@ -28,62 +67,249 @@ const locales = LOCALES.filter((l) => questionsIn(l).length);
   crumbs={[{ name: s.qa.title, path: 'qa' }]}
   jsonLd={{
     '@context': 'https://schema.org',
-    '@type': 'FAQPage',
+    '@type': 'CollectionPage',
+    '@id': `${new URL(href(locale, 'qa'), site)}#page`,
+    name: s.qa.title,
+    description: s.qa.lede,
     inLanguage: locale,
-    mainEntity: list.map((q) => ({
-      '@type': 'Question',
-      name: q.question,
-      url: new URL(href(locale, `qa/${q.slug}`), Astro.site).toString(),
-      acceptedAnswer: { '@type': 'Answer', text: q.short },
-    })),
+    mainEntity: {
+      '@type': 'ItemList',
+      numberOfItems: list.length,
+      itemListElement: list.map((q, i) => ({
+        '@type': 'ListItem',
+        position: i + 1,
+        name: q.question,
+        url: new URL(href(locale, `qa/${q.slug}`), site).toString(),
+      })),
+    },
   }}
 >
   <div class="wrap">
-    <Chapter locale={locale} title={s.qa.title} lede={s.qa.lede} />
-    <ol class="qa">
+    <Chapter locale={locale} title={s.qa.title} lede={s.qa.lede} stats={[{ value: num(locale, list.length), label: s.qa.count('').trim() }]}>
+      <p class="btn-row">
+        <a class="btn btn--primary" href={muin.url} rel="noopener" target="_blank">{s.qa.ask}</a>
+      </p>
+    </Chapter>
+
+    <div class="blog">
       {
-        list.map((q) => (
-          <li>
-            <h2><a href={href(locale, `qa/${q.slug}`)}>{q.question}</a></h2>
-            <p>{q.short}</p>
-          </li>
-        ))
+        lead && (
+          <article class="lead card-lift">
+            <div class="lead__text">
+              <p class="post__eyebrow">
+                {lead.source && <span>{lead.source}</span>}
+                {lead.when && <time datetime={lead.q.date}>{lead.when}</time>}
+                <span>{lead.minutes}</span>
+              </p>
+              <h2 class="lead__title">
+                <a href={lead.href}>{lead.q.question}</a>
+              </h2>
+              <p class="lead__excerpt">{clip(lead.q.short, 260)}</p>
+              <a class="post__more" href={lead.href} tabindex="-1" aria-hidden="true">
+                {s.qa.readAnswer}
+                <Icon name="arrow" />
+              </a>
+            </div>
+            {lead.edition && (
+              <a class="lead__cover" href={lead.href} tabindex="-1" aria-hidden="true" style="--cover-w: 9rem; --cover-h: 12.5rem">
+                <BookCover edition={lead.edition} eager />
+              </a>
+            )}
+          </article>
+        )
       }
-    </ol>
-    <aside class="ask">
-      <a class="btn btn--primary" href={muin.url} rel="noopener" target="_blank">{s.qa.ask}</a>
-      <p class="meta">{s.qa.askLede}</p>
-    </aside>
+
+      <ol class="posts">
+        {
+          rest.map((p) => (
+            <li>
+              <article class="post">
+                <div class="post__text">
+                  <p class="post__eyebrow">
+                    {p.source && <span>{p.source}</span>}
+                    {p.when && <time datetime={p.q.date}>{p.when}</time>}
+                    <span>{p.minutes}</span>
+                  </p>
+                  <h2 class="post__title">
+                    <a href={p.href}>{p.q.question}</a>
+                  </h2>
+                  <p class="post__excerpt">{clip(p.q.short, 190)}</p>
+                </div>
+                {p.edition && (
+                  <a class="post__cover" href={p.href} tabindex="-1" aria-hidden="true" style="--cover-w: 4.75rem; --cover-h: 6.5rem">
+                    <BookCover edition={p.edition} flat />
+                  </a>
+                )}
+              </article>
+            </li>
+          ))
+        }
+      </ol>
+
+      <aside class="ask">
+        <p class="meta">{s.qa.askLede}</p>
+        <a class="btn" href={muin.url} rel="noopener" target="_blank">{s.qa.ask}</a>
+      </aside>
+    </div>
   </div>
 </Base>
 
 <style>
-  .qa {
-    list-style: none;
-    padding: 0;
+  .blog {
+    max-width: 50rem;
+    margin-inline: auto;
+    padding-block-end: var(--space-8);
+  }
+
+  /* Shared by the lead and the posts. */
+  .post__eyebrow {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-1) var(--space-3);
+    margin: 0;
+    font-size: var(--step--1);
+    color: var(--ink-3);
+  }
+  .post__eyebrow > :first-child {
+    color: var(--accent);
+    font-weight: 600;
+  }
+  .post__eyebrow > * + *::before {
+    content: '·';
+    margin-inline-end: var(--space-3);
+    color: var(--ink-3);
+  }
+  .post__more {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.35em;
+    color: var(--accent);
+    font-size: var(--step--1);
+    font-weight: 600;
+    text-decoration: none;
+  }
+  :root[dir='rtl'] .post__more :global(svg) {
+    transform: scaleX(-1);
+  }
+
+  /* ---------- The newest answer ---------- */
+  .lead {
     display: grid;
-    gap: var(--space-5);
-    max-width: var(--measure);
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: center;
+    gap: var(--space-6);
+    padding: var(--space-6);
+    margin-block-end: var(--space-6);
   }
-  .qa li {
-    padding-block-end: var(--space-4);
-    border-block-end: 1px solid var(--rule);
+  .lead__text {
+    display: grid;
+    gap: var(--space-3);
+    justify-items: start;
   }
-  .qa h2 {
-    font-size: var(--step-1);
-    margin-block-end: var(--space-2);
+  .lead__title {
+    font-size: clamp(1.5rem, 1.25rem + 1.1vw, 2.1rem);
+    font-weight: 700;
+    line-height: 1.5;
+    text-wrap: balance;
   }
-  .qa h2 a {
+  .lead__title a,
+  .post__title a {
     color: var(--ink);
     text-decoration: none;
   }
-  .qa h2 a:hover {
+  /* The whole card is the link, through its title. */
+  .lead__title a::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+  }
+  .lead__title a:hover,
+  .post__title a:hover {
     color: var(--accent);
   }
-  .ask {
+  .lead__excerpt {
+    font-family: var(--font-naskh);
+    font-size: 1.125rem;
+    line-height: 2.05;
+    color: var(--ink-2);
+  }
+  :root[dir='ltr'] .lead__excerpt {
+    font-family: var(--font-serif);
+    line-height: 1.7;
+  }
+  .lead__cover {
+    position: relative;
+    z-index: 1;
+    width: var(--cover-w);
+  }
+  @media (max-width: 40rem) {
+    .lead {
+      grid-template-columns: 1fr;
+      padding: var(--space-5);
+    }
+    .lead__cover {
+      display: none;
+    }
+  }
+
+  /* ---------- Every other answer ---------- */
+  .posts {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+  }
+  .posts > li + li {
+    border-block-start: 1px solid var(--rule);
+  }
+  .post {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: center;
+    gap: var(--space-5);
+    padding-block: var(--space-5);
+  }
+  .post__text {
     display: grid;
     gap: var(--space-2);
-    justify-items: start;
-    margin-block-start: var(--space-7);
+    min-width: 0;
+  }
+  .post__title {
+    font-size: clamp(1.15rem, 1.05rem + 0.45vw, 1.4rem);
+    font-weight: 700;
+    line-height: 1.6;
+  }
+  .post__excerpt {
+    color: var(--ink-2);
+    font-size: var(--step--1);
+    line-height: 2;
+  }
+  .post__cover {
+    width: var(--cover-w);
+  }
+  @media (max-width: 30rem) {
+    .post__cover {
+      --cover-w: 3.5rem !important;
+      --cover-h: 4.8rem !important;
+    }
+    .post {
+      gap: var(--space-4);
+      align-items: start;
+    }
+  }
+
+  .ask {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-3) var(--space-5);
+    margin-block-start: var(--space-6);
+    padding: var(--space-5);
+    border-radius: 14px;
+    background: var(--paper-2);
+    box-shadow: 0 0 0 1px var(--rule);
+  }
+  .ask p {
+    margin: 0;
   }
 </style>

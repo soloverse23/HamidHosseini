@@ -1,6 +1,7 @@
 import type { APIContext } from 'astro';
 import { ARTICLES, BOOKS, LECTURES } from '../data/writings';
 import { articles } from '../lib/articles';
+import { QUESTIONS } from '../lib/content';
 import { CHANNEL_URLS, episodes, notes, totalTranslated } from '../lib/data';
 
 // llms.txt (https://llmstxt.org): a compact, link-rich map of the site for AI agents.
@@ -22,6 +23,10 @@ export function GET({ site }: APIContext) {
     `- [Writings](${o}/fa/writings/): books, articles, interviews and lecture notes (${works.length} works, ${LECTURES.length} lecture series)`,
     `- [Articles](${o}/fa/articles/): ${articles.length} Persian essays, dialogues and research from his blog kalaam.ir (2003–2019), by topic (${o}/fa/articles/topic/<key>/) and series (${o}/fa/articles/series/<key>/); each at ${o}/fa/articles/<id>/`,
     `- [About](${o}/fa/about/): channels and contact`,
+    `- [Questions and answers](${o}/fa/qa/): common questions answered from his own works; an answer drawn from a book quotes the book word for word and links the chapter`,
+    '',
+    '## Questions and answers',
+    ...QUESTIONS.map((q) => `- [${q.question}](${o}/${q.lang}/qa/${q.slug}/)`),
     '',
     '## Other languages',
     `- [English](${o}/en/) · [Română](${o}/ro/) · [العربية](${o}/ar/) · [فارسی](${o}/fa/) · [اردو](${o}/ur/)`,

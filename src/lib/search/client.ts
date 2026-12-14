@@ -22,6 +22,7 @@ export interface Labels {
   episode: string;
   /** "Chapter {n}" */
   chapter: string;
+  qa: string;
   on: string;
   work: Record<string, string>;
   sessions: string;
@@ -469,6 +470,19 @@ export function toHit(d: PFData, terms: string[], ctx: Ctx, full: boolean): Hit 
         type,
         kind: 'article',
         eyebrow: [m.book, L.chapter.replace('{n}', n(m.n))],
+        titleHtml: marked(m.title, terms),
+        titleLang: m.lang,
+        bodyHtml: m.text ? marked(m.text, terms, full ? 260 : 130) : undefined,
+        bodyLang: m.lang,
+      };
+    }
+    case 'question': {
+      return {
+        href: d.url,
+        external: false,
+        type,
+        kind: 'article',
+        eyebrow: [L.qa, m.book ?? ''],
         titleHtml: marked(m.title, terms),
         titleLang: m.lang,
         bodyHtml: m.text ? marked(m.text, terms, full ? 260 : 130) : undefined,

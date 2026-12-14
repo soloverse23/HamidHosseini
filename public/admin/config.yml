@@ -283,6 +283,7 @@ collections:
       - { label: Short answer, name: short, widget: text, hint: 'Two or three sentences (40–60 words), complete on their own. Shown first and quoted by search engines.' }
       - { label: Full answer, name: answer, widget: text, required: false, hint: Paragraphs separated by an empty line. }
       - { label: Date, name: date, widget: datetime, required: false, date_format: 'YYYY-MM-DD', time_format: false, format: 'YYYY-MM-DD' }
+      - { label: Other phrasings, name: keywords, widget: list, required: false, hint: 'How people search for the same question (from keyword research), one per line.' }
       - label: Sources
         name: sources
         widget: list
@@ -298,6 +299,7 @@ collections:
               - { label: 'Episode (ref = episode number)', value: video }
               - { label: 'Article (ref = article id)', value: article }
               - { label: 'Other link (ref = URL)', value: link }
+              - { label: 'Book chapter (ref = book-id/chapter, e.g. namaz-e-qurani/3; the answer must quote it word for word)', value: book }
           - { label: Reference, name: ref, widget: string }
           - { label: Label, name: label, widget: string, required: false }
 
