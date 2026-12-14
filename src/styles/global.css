@@ -1810,3 +1810,35 @@ bdi,
     display: none;
   }
 }
+
+/* ---------- Section headings, as on the home page ----------
+   A bold title after a short accent dash, over a hairline. (Placed last so it
+   wins over the earlier copies of .section-title above.) */
+.section-title {
+  align-items: center;
+  padding-block-end: var(--space-3);
+  border-block-end: 1px solid var(--rule);
+  margin-block-end: var(--space-5);
+}
+.section-title h2 {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-3);
+  font-size: clamp(1.3rem, 1.15rem + 0.6vw, 1.7rem);
+  font-weight: 700;
+}
+.section-title h2::before {
+  content: '';
+  flex: none;
+  width: 1.5rem;
+  height: 2px;
+  background: var(--accent);
+}
+.section-title > a {
+  color: var(--accent);
+  font-weight: 600;
+  text-decoration: none;
+}
+.section-title > a:hover {
+  text-decoration: underline;
+}

@@ -4,6 +4,7 @@ import Icon from '../../components/Icon.astro';
 import { type Locale } from '../../i18n/locales';
 import { t } from '../../i18n/strings';
 import Base from '../../layouts/Base.astro';
+import '../../styles/lapis.css';
 import { CHANNEL_URLS, instagram, telegram, tiktok } from '../../lib/data';
 import { compact } from '../../lib/format';
 import { href, localePaths } from '../../lib/paths';
@@ -82,9 +83,9 @@ const sources: Record<Locale, string[]> = {
   ]}
 >
   <div class="wrap about">
-    <header class="hero">
+    <header class="hero lapis">
       <div class="hero__main">
-        <p class="kicker">{s.sections.about.title}</p>
+        <p class="lapis__label">{s.sections.about.title}</p>
         <h1>{s.name}</h1>
         <p class="hero__role">{a.role}</p>
         <p class="lede hero__bio">{bio}</p>
@@ -99,7 +100,7 @@ const sources: Record<Locale, string[]> = {
       </div>
 
       <aside class="glance" aria-labelledby="glance">
-        <h2 id="glance" class="kicker">{s.about.glance}</h2>
+        <h2 id="glance" class="glance__title">{s.about.glance}</h2>
         <dl>
           {
             a.facts.map((f) => (
@@ -133,7 +134,7 @@ const sources: Record<Locale, string[]> = {
         {
           a.current.map((x) => (
             <li>
-              <a class="card" href={x.link ? to(x.link) : undefined} {...(x.link && out(x.link) ? { rel: 'noopener', target: '_blank' } : {})}>
+              <a class="card card-lift" href={x.link ? to(x.link) : undefined} {...(x.link && out(x.link) ? { rel: 'noopener', target: '_blank' } : {})}>
                 <h3>
                   {x.title}
                   {x.link && out(x.link) && <Icon name="external" />}
@@ -362,55 +363,80 @@ const sources: Record<Locale, string[]> = {
     line-height: 1.6;
   }
 
-  /* ---------- Hero ---------- */
+  /* ---------- Hero: on the lapis band of the home page ---------- */
   .hero {
+    --glow-x: 80%;
     display: grid;
-    gap: var(--space-7);
-    padding-block: var(--space-6) var(--space-7);
+    gap: var(--space-6) var(--space-7);
+    margin-block-start: calc(-1 * var(--space-7));
+    padding-block: var(--space-7) var(--space-8);
+  }
+  :root[dir='rtl'] .hero {
+    --glow-x: 20%;
   }
   @media (min-width: 56rem) {
     .hero {
       grid-template-columns: minmax(0, 1.55fr) minmax(0, 1fr);
-      align-items: start;
+      align-items: center;
     }
   }
+  .hero__main {
+    display: grid;
+    justify-items: start;
+  }
   .hero h1 {
-    font-family: var(--font-serif);
-    font-size: var(--step-4);
-    line-height: 1.1;
-    margin-block: var(--space-2) var(--space-3);
+    color: var(--on);
+    font-size: clamp(2.3rem, 1.5rem + 3.4vw, 4rem);
+    line-height: 1.15;
+    letter-spacing: -0.02em;
+    margin-block: var(--space-3) var(--space-3);
+  }
+  :root[dir='rtl'] .hero h1 {
+    font-family: var(--font-persian);
+    font-weight: 700;
+    line-height: 1.4;
+    letter-spacing: 0;
   }
   .hero__role {
     font-size: var(--step-1);
-    color: var(--ink-2);
+    color: var(--gold);
     max-width: 38rem;
     padding-block-end: var(--space-5);
     margin-block-end: var(--space-5);
-    border-block-end: 1px solid var(--rule);
+    border-block-end: 1px solid var(--on-rule);
   }
   .hero__bio {
     max-width: var(--measure);
+    color: var(--on-2);
   }
   .hero__actions {
     display: flex;
     flex-wrap: wrap;
     gap: var(--space-3);
-    margin-block-start: var(--space-5);
+    margin-block-start: var(--space-6);
+  }
+  .hero__actions .btn {
+    padding: 0.75em 1.4em;
   }
   /* The Telegram mark cuts its plane out in the button's own colour. */
   .hero__actions .btn--primary {
-    --icon-cut: var(--ink);
+    --icon-cut: var(--on);
   }
   .hero__actions .btn--primary:hover {
-    --icon-cut: var(--accent-ink);
+    --icon-cut: #fff;
   }
   .glance {
-    background: var(--paper-2);
-    border-block-start: 3px solid var(--accent);
-    padding: var(--space-5);
+    padding: var(--space-5) var(--space-5) var(--space-4);
+    border: 1px solid var(--on-rule);
+    border-radius: 18px;
+    background: rgb(247 243 236 / 0.06);
+    backdrop-filter: blur(2px);
   }
-  .glance h2 {
-    color: var(--ink-3);
+  .glance__title {
+    font-family: var(--font-sans);
+    font-size: var(--step--1);
+    font-weight: 600;
+    color: var(--gold);
     margin-block-end: var(--space-3);
   }
   .glance dl > div {
@@ -418,14 +444,36 @@ const sources: Record<Locale, string[]> = {
     grid-template-columns: 6rem minmax(0, 1fr);
     gap: var(--space-3);
     padding-block: var(--space-2);
-    border-block-start: 1px solid var(--rule);
+    border-block-start: 1px solid var(--on-rule);
     font-size: var(--step--1);
   }
   .glance dt {
-    color: var(--ink-3);
+    color: var(--on-3);
   }
   .glance dd {
     margin: 0;
+    color: var(--on);
+  }
+  @media (max-width: 55.99rem) {
+    .hero {
+      --glow-x: 50%;
+      padding-block: var(--space-6) var(--space-7);
+    }
+    :root[dir='rtl'] .hero {
+      --glow-x: 50%;
+    }
+    .hero__role {
+      font-size: var(--step-0);
+    }
+    .hero__bio {
+      font-size: var(--step-0);
+    }
+    .hero__actions {
+      justify-self: stretch;
+    }
+    .hero__actions .btn {
+      flex: 1 1 100%;
+    }
   }
 
   /* ---------- Biography and approach ---------- */
@@ -472,26 +520,26 @@ const sources: Record<Locale, string[]> = {
     padding: 0;
     display: grid;
     gap: var(--space-4);
-    grid-template-columns: repeat(auto-fill, minmax(16rem, 1fr));
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, 16rem), 1fr));
   }
   .card {
     display: grid;
     gap: var(--space-2);
     align-content: start;
     block-size: 100%;
-    padding: var(--space-4);
-    background: var(--paper-2);
-    border-block-start: 2px solid var(--accent);
+    padding: var(--space-5);
     color: inherit;
     text-decoration: none;
-    transition: background 0.15s;
   }
-  a.card[href]:hover {
-    background: var(--paper-3);
+  a.card:not([href]):hover {
+    background: var(--paper);
+  }
+  a.card:not([href])::before {
+    display: none;
   }
   .card h3 {
-    font-size: var(--step-0);
-    font-weight: 600;
+    font-size: var(--step-1);
+    font-weight: 700;
     display: flex;
     gap: var(--space-2);
     align-items: baseline;
@@ -513,8 +561,8 @@ const sources: Record<Locale, string[]> = {
     display: grid;
     gap: var(--space-6);
     background: var(--accent-wash);
-    padding: var(--space-6) var(--gutter);
-    margin-inline: calc(var(--gutter) * -1);
+    padding: var(--space-6);
+    border-radius: 18px;
   }
   @media (min-width: 56rem) {
     .pioneer {
@@ -623,14 +671,23 @@ const sources: Record<Locale, string[]> = {
     display: grid;
     grid-template-columns: auto minmax(0, 1fr);
     gap: var(--space-4);
-    padding: var(--space-5);
-    background: var(--ink);
-    color: var(--paper);
+    align-items: center;
+    padding: var(--space-5) var(--space-6);
+    border-radius: 18px;
+    background:
+      radial-gradient(60% 140% at 85% 0%, rgb(247 243 236 / 0.1), transparent 70%),
+      #163a6c;
+    color: #f7f3ec;
     text-decoration: none;
     margin-block-end: var(--space-6);
+    box-shadow: 0 22px 40px -28px rgb(0 0 0 / 0.6);
+    transition: transform 0.2s;
+  }
+  :root[data-theme='dark'] .series {
+    background-color: #15233a;
   }
   .series:hover {
-    background: var(--accent-ink);
+    transform: translateY(-2px);
   }
   .series__icon {
     display: grid;
@@ -638,8 +695,8 @@ const sources: Record<Locale, string[]> = {
     inline-size: 3rem;
     block-size: 3rem;
     border-radius: 50%;
-    background: var(--paper);
-    color: var(--ink);
+    background: #f7f3ec;
+    color: #13325e;
   }
   .series__icon :global(svg) {
     inline-size: 1.2rem;
@@ -653,6 +710,7 @@ const sources: Record<Locale, string[]> = {
     opacity: 0.92;
   }
   .series__title {
+    font-weight: 700;
     font-family: var(--font-serif);
     font-size: var(--step-2);
     line-height: 1.2;

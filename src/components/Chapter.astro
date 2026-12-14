@@ -1,21 +1,200 @@
 ---
+// The opening of a section page, on the lapis band of the home page: a small
+// gold label, the title and what the section is, its numbers in a framed
+// strip, and the page's own actions as pills. A page can stand something of
+// its own beside the text (slot "side"), such as its newest item; without
+// one the text has the band to itself.
 import type { Locale } from '../i18n/locales';
-import { num } from '../lib/format';
+import { t } from '../i18n/strings';
+import '../styles/lapis.css';
 
 interface Props {
   locale: Locale;
+  /** The section's place in the contents (kept for callers; not shown) */
   no?: number;
   title: string;
   lede?: string;
+  /** The small gold label over the title; the site's name by default */
+  label?: string;
+  /** A few figures for the framed strip under the lede */
+  stats?: { value: string; label: string }[];
 }
-const { locale, no, title, lede } = Astro.props;
+const { locale, title, lede, label, stats } = Astro.props;
+const s = t(locale);
+const hasSide = Astro.slots.has('side');
 ---
 
-<header class="chapter">
-  <span class="chapter__no" aria-hidden="true">
-    {no !== undefined && num(locale, no).padStart(2, locale === 'fa' ? '۰' : locale === 'ar' ? '٠' : '0')}
-  </span>
-  <h1>{title}</h1>
-  {lede && <p class="lede">{lede}</p>}
-  {Astro.slots.has('default') && <div class="chapter__aside"><slot /></div>}
+<header class:list={['chapter-hero lapis', { 'has-side': hasSide }]}>
+  <div class="ch-hero__inner">
+    <div class="ch-hero__body">
+      <p class="lapis__label">{label ?? s.name}</p>
+      <h1>{title}</h1>
+      {lede && <p class="ch-hero__lede">{lede}</p>}
+      {
+        stats && stats.length > 0 && (
+          <dl class="ch-hero__facts">
+            {stats.map((x) => (
+              <div>
+                <dt>{x.label}</dt>
+                <dd class="num">{x.value}</dd>
+              </div>
+            ))}
+          </dl>
+        )
+      }
+      {Astro.slots.has('default') && <div class="ch-hero__aside"><slot /></div>}
+    </div>
+    {
+      hasSide && (
+        <div class="ch-hero__side">
+          <slot name="side" />
+        </div>
+      )
+    }
+  </div>
 </header>
+
+<style>
+  .chapter-hero {
+    --glow-x: 78%;
+    margin-block: calc(-1 * var(--space-7)) var(--space-7);
+    padding-block: var(--space-7);
+  }
+  :root[dir='rtl'] .chapter-hero {
+    --glow-x: 22%;
+  }
+  .ch-hero__inner {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--space-6) var(--space-7);
+    align-items: center;
+  }
+  .ch-hero__body {
+    display: grid;
+    gap: var(--space-4);
+    justify-items: start;
+    min-width: 0;
+  }
+  .chapter-hero h1 {
+    color: var(--on);
+    font-size: clamp(2.1rem, 1.5rem + 2.8vw, 3.5rem);
+    line-height: 1.2;
+    letter-spacing: -0.02em;
+  }
+  :root[dir='rtl'] .chapter-hero h1 {
+    font-family: var(--font-persian);
+    font-weight: 700;
+    line-height: 1.45;
+    letter-spacing: 0;
+  }
+  .ch-hero__lede {
+    font-size: var(--step-1);
+    line-height: 1.7;
+    max-width: 40rem;
+    color: var(--on-2);
+  }
+  :root[dir='rtl'] .ch-hero__lede {
+    line-height: 1.95;
+  }
+
+  /* Figures in a frame, as the facts of a book page. */
+  .ch-hero__facts {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-3) var(--space-6);
+    padding: var(--space-3) var(--space-5);
+    border: 1px solid var(--on-rule);
+    border-radius: 14px;
+    background: rgb(247 243 236 / 0.06);
+  }
+  .ch-hero__facts div {
+    display: grid;
+    gap: 2px;
+  }
+  .ch-hero__facts dt {
+    font-size: var(--step--1);
+    color: var(--gold);
+  }
+  .ch-hero__facts dd {
+    margin: 0;
+    font-size: var(--step-1);
+    font-weight: 600;
+    color: var(--on);
+  }
+
+  /* What a page puts under the lede: figures, links and buttons. */
+  .ch-hero__aside {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-3) var(--space-5);
+  }
+  .ch-hero__aside :global(.meta) {
+    color: var(--on-2);
+  }
+  .ch-hero__aside :global(.meta > * + *::before) {
+    color: var(--on-3);
+  }
+  .ch-hero__aside :global(.link-arrow) {
+    padding: 0.55em 1.1em;
+    border: 1px solid rgb(247 243 236 / 0.4);
+    border-radius: 999px;
+    color: var(--on);
+    font-size: 0.9375rem;
+    text-decoration: none;
+    transition:
+      background 0.2s,
+      border-color 0.2s;
+  }
+  .ch-hero__aside :global(.link-arrow:hover) {
+    background: rgb(247 243 236 / 0.1);
+    border-color: var(--on);
+    text-decoration: none;
+  }
+
+  .has-side .ch-hero__inner {
+    grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr);
+  }
+  .ch-hero__side {
+    min-width: 0;
+  }
+
+  @media (max-width: 52rem) {
+    .chapter-hero {
+      --glow-x: 50%;
+      padding-block: var(--space-6);
+      margin-block-end: var(--space-6);
+    }
+    :root[dir='rtl'] .chapter-hero {
+      --glow-x: 50%;
+    }
+    .has-side .ch-hero__inner {
+      grid-template-columns: minmax(0, 1fr);
+    }
+    .ch-hero__lede {
+      font-size: var(--step-0);
+    }
+    .ch-hero__facts {
+      justify-self: stretch;
+      padding: var(--space-3) var(--space-4);
+      gap: var(--space-3) var(--space-5);
+    }
+  }
+
+  /* A glass card for what a page stands beside the text. */
+  .ch-hero__side :global(.glass) {
+    display: grid;
+    gap: var(--space-3);
+    padding: var(--space-5);
+    border: 1px solid var(--on-rule);
+    border-radius: 18px;
+    background: rgb(247 243 236 / 0.06);
+    backdrop-filter: blur(2px);
+    color: var(--on);
+  }
+  .ch-hero__side :global(.glass__head) {
+    font-size: var(--step--1);
+    font-weight: 600;
+    color: var(--gold);
+  }
+</style>

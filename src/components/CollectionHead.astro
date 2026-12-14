@@ -7,6 +7,7 @@ import type { Collection } from '../lib/collections';
 import { compact, num, year } from '../lib/format';
 import { href } from '../lib/paths';
 import Icon from './Icon.astro';
+import '../styles/lapis.css';
 
 interface Props {
   locale: Locale;
@@ -15,8 +16,10 @@ interface Props {
   level?: 1 | 2;
   /** Link the title to the series' own page */
   linked?: boolean;
+  /** Set on the lapis band, as the opening of a page */
+  band?: boolean;
 }
-const { locale, c, level = 2, linked = false } = Astro.props;
+const { locale, c, level = 2, linked = false, band = false } = Astro.props;
 const s = t(locale);
 const n = (x: number) => num(locale, x);
 const H = level === 1 ? 'h1' : 'h2';
@@ -28,9 +31,9 @@ const firstYear = c.started ? year(locale, c.started) : yearOf(first.date);
 const start = c.numbered ? first : latest;
 ---
 
-<div class="col__head">
+<div class:list={['col__head', { 'col__head--band lapis': band }]}>
   <div class="col__info">
-    <p class="eyebrow">{s.videos.kind}</p>
+    <p class:list={[band ? 'lapis__label' : 'eyebrow']}>{s.videos.kind}</p>
     <H class="col__title serif" id={`${c.key}-title`}>{linked ? <a href={href(locale, c.path)}>{c.title}</a> : c.title}</H>
     <p class="col__lede">{c.lede}</p>
     <p class="meta col__stats">
@@ -214,7 +217,75 @@ const start = c.numbered ? first : latest;
     text-align: start;
   }
 
+  /* ---------- On the lapis band ---------- */
+  .col__head--band {
+    --glow-x: 70%;
+    margin-block: calc(-1 * var(--space-7)) var(--space-6);
+    padding-block: var(--space-7);
+  }
+  :root[dir='rtl'] .col__head--band {
+    --glow-x: 30%;
+  }
+  .col__head--band .col__title {
+    color: var(--on);
+    font-size: clamp(2.1rem, 1.5rem + 2.8vw, 3.5rem);
+  }
+  :root[dir='rtl'] .col__head--band .col__title {
+    font-family: var(--font-persian);
+    font-weight: 700;
+    line-height: 1.45;
+  }
+  .col__head--band .col__title a:hover {
+    color: var(--gold);
+  }
+  .col__head--band .col__lede {
+    color: var(--on-2);
+    font-size: var(--step-1);
+  }
+  .col__head--band .col__stats {
+    color: var(--on-2);
+  }
+  .col__head--band .col__stats > * + *::before {
+    color: var(--on-3);
+  }
+  .col__head--band .col__info .btn {
+    padding: 0.7em 1.35em;
+  }
+  .col__head--band .btn .meta {
+    color: var(--on-3);
+  }
+  .col__head--band .col__langs {
+    color: var(--on-3);
+  }
+  .col__head--band .col__langs a {
+    color: var(--on);
+    border-color: var(--on-rule);
+  }
+  .col__head--band .col__langs a:hover {
+    color: var(--gold);
+  }
+  .col__head--band .col__cover {
+    border-radius: 14px;
+    box-shadow:
+      0 0 0 1px rgb(247 243 236 / 0.14),
+      0 30px 60px -30px rgb(0 0 0 / 0.8);
+  }
+
   @media (max-width: 52rem) {
+    .col__head--band {
+      --glow-x: 50%;
+      padding-block: var(--space-6);
+    }
+    :root[dir='rtl'] .col__head--band {
+      --glow-x: 50%;
+    }
+    .col__head--band .col__lede {
+      font-size: var(--step-0);
+    }
+    .col__head--band .col__info .btn {
+      flex: 1 1 auto;
+      justify-content: center;
+    }
     .col__head {
       grid-template-columns: minmax(0, 1fr);
     }

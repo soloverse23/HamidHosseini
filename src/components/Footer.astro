@@ -1,6 +1,7 @@
 ---
-// A colophon, as at the end of a book: the nameplate and every channel with
-// its live numbers above, then the contents, languages and the fine print.
+// A colophon, as at the end of a book, on the lapis band of the home page:
+// the nameplate and every channel with its live numbers above, then the
+// contents, languages and the fine print.
 import { PROJECTS } from '../data/projects';
 import { LOCALES, LOCALE_META, type Locale } from '../i18n/locales';
 import { t } from '../i18n/strings';
@@ -11,6 +12,7 @@ import { href } from '../lib/paths';
 import { CHANNELS } from '../lib/social';
 import Icon from './Icon.astro';
 import Mark from './Mark.astro';
+import '../styles/lapis.css';
 
 interface Props {
   locale: Locale;
@@ -37,7 +39,7 @@ const sections = [
 const sub = (c: (typeof CHANNELS)[number]) => (c.platform === 'youtube' ? LOCALE_META[c.lang]?.label : null);
 ---
 
-<footer class="site-footer">
+<footer class="site-footer lapis">
   <div class="wrap">
     <div class="top">
       <div class="brand">
@@ -56,7 +58,7 @@ const sub = (c: (typeof CHANNELS)[number]) => (c.platform === 'youtube' ? LOCALE
       </div>
 
       <div class="channels">
-        <h2 class="f-head">{u.channels}</h2>
+        <h2 class="f-head lapis__label">{u.channels}</h2>
         <ul class="tiles">
           {
             CHANNELS.map((c) => (
@@ -89,7 +91,7 @@ const sub = (c: (typeof CHANNELS)[number]) => (c.platform === 'youtube' ? LOCALE
 
     <div class="links">
       <nav class="group group--contents" aria-label={s.contents}>
-        <h2 class="f-head">{s.contents}</h2>
+        <h2 class="f-head lapis__label">{s.contents}</h2>
         <ol class="f-list f-list--split">
           {
             sections.map(([key, label], i) => (
@@ -110,8 +112,8 @@ const sub = (c: (typeof CHANNELS)[number]) => (c.platform === 'youtube' ? LOCALE
         </ol>
       </nav>
 
-      <div class="group">
-        <h2 class="f-head">{u.languages}</h2>
+      <div class="group group--langs">
+        <h2 class="f-head lapis__label">{u.languages}</h2>
         <ul class="langs">
           {
             LOCALES.map((l) => (
@@ -126,7 +128,7 @@ const sub = (c: (typeof CHANNELS)[number]) => (c.platform === 'youtube' ? LOCALE
       </div>
 
       <div class="group">
-        <h2 class="f-head">{s.about.projects}</h2>
+        <h2 class="f-head lapis__label">{s.about.projects}</h2>
         <ul class="f-list">
           {
             PROJECTS.map((p) => (
@@ -142,7 +144,7 @@ const sub = (c: (typeof CHANNELS)[number]) => (c.platform === 'youtube' ? LOCALE
       </div>
 
       <div class="group">
-        <h2 class="f-head">{u.more}</h2>
+        <h2 class="f-head lapis__label">{u.more}</h2>
         <ul class="f-list">
           <li><a href={href(locale, 'search')}>{s.nav.search}</a></li>
           <li><a href="/rss.xml">{u.rss}</a></li>
@@ -167,48 +169,37 @@ const sub = (c: (typeof CHANNELS)[number]) => (c.platform === 'youtube' ? LOCALE
 
 <style>
   .site-footer {
-    position: relative;
+    --glow-x: 85%;
     margin-block-start: var(--space-8);
-    background: var(--paper-2);
-    border-block-start: 1px solid var(--rule);
-    color: var(--ink-2);
     font-size: 0.9375rem;
+    color: var(--on-2);
   }
-  /* A short accent rule at the start edge, like the head of a colophon. */
+  :root[dir='rtl'] .site-footer {
+    --glow-x: 15%;
+  }
+  /* A thin gold rule along the top edge, where the page ends. */
+  .site-footer > .wrap {
+    position: relative;
+  }
   .site-footer::before {
-    content: '';
-    position: absolute;
-    inset-block-start: -1px;
-    inset-inline-start: max(var(--gutter), calc((100% - var(--wide)) / 2));
-    width: 4rem;
-    height: 3px;
-    background: var(--accent);
+    border-block-start: 2px solid rgb(240 207 134 / 0.55);
   }
 
   .f-head {
-    font-family: var(--font-sans);
-    font-size: 0.75rem;
-    font-weight: 600;
-    letter-spacing: 0.08em;
-    text-transform: uppercase;
-    color: var(--ink-3);
     margin-block-end: var(--space-4);
   }
-  :root[dir='rtl'] .f-head {
-    letter-spacing: 0;
-    font-size: 0.8125rem;
-  }
 
-  /* Nameplate and channels */
+  /* ---------- Nameplate and channels ---------- */
   .top {
     display: grid;
-    gap: var(--space-7);
-    padding-block: var(--space-7);
+    gap: var(--space-6);
+    padding-block: var(--space-8) var(--space-7);
   }
   @media (min-width: 62rem) {
     .top {
-      grid-template-columns: minmax(0, 1fr) minmax(0, 2.4fr);
-      gap: var(--space-7);
+      grid-template-columns: minmax(0, 1fr) minmax(0, 2.2fr);
+      gap: var(--space-8);
+      align-items: start;
     }
   }
   .brand {
@@ -219,27 +210,43 @@ const sub = (c: (typeof CHANNELS)[number]) => (c.platform === 'youtube' ? LOCALE
   }
   .brand__mark {
     justify-self: start;
-    color: var(--accent);
-    margin-block-end: var(--space-2);
+    display: grid;
+    place-items: center;
+    width: 3.5rem;
+    height: 3.5rem;
+    margin-block-end: var(--space-3);
+    border: 1px solid var(--on-rule);
+    border-radius: 14px;
+    background: rgb(247 243 236 / 0.06);
+    color: var(--gold);
+    transition: border-color 0.2s;
+  }
+  .brand__mark:hover {
+    border-color: var(--gold);
+  }
+  .brand__mark :global(svg) {
+    width: 2rem;
+    height: 2rem;
   }
   .f-name {
     font-family: var(--font-serif);
     font-size: var(--step-2);
-    color: var(--ink);
+    color: var(--on);
     line-height: 1.25;
   }
   :root[dir='rtl'] .f-name {
+    font-family: var(--font-persian);
     font-weight: 700;
     line-height: 1.6;
   }
   .f-tag {
-    color: var(--ink-2);
+    color: var(--gold);
     line-height: 1.7;
   }
   .f-colophon {
     margin-block-start: var(--space-2);
-    color: var(--ink-3);
-    line-height: 1.8;
+    color: var(--on-2);
+    line-height: 1.85;
   }
   .sync {
     justify-self: start;
@@ -248,22 +255,22 @@ const sub = (c: (typeof CHANNELS)[number]) => (c.platform === 'youtube' ? LOCALE
     align-items: center;
     gap: 0.35rem 0.5rem;
     margin-block-start: var(--space-3);
-    padding: 0.35rem 0.75rem;
-    border: 1px solid var(--rule);
+    padding: 0.4rem 0.85rem;
+    border: 1px solid var(--on-rule);
     border-radius: 999px;
-    background: var(--paper);
+    background: rgb(247 243 236 / 0.06);
     font-size: 0.8125rem;
-    color: var(--ink-3);
+    color: var(--on-2);
   }
   .sync__dot {
     width: 0.45rem;
     height: 0.45rem;
     border-radius: 50%;
-    background: #3f8f5a;
-    box-shadow: 0 0 0 3px color-mix(in srgb, #3f8f5a 22%, transparent);
+    background: #6fd08f;
+    box-shadow: 0 0 0 3px rgb(111 208 143 / 0.2);
   }
   .sync__sep {
-    color: var(--rule-strong);
+    color: var(--on-3);
   }
 
   .tiles {
@@ -278,31 +285,31 @@ const sub = (c: (typeof CHANNELS)[number]) => (c.platform === 'youtube' ? LOCALE
       grid-template-columns: repeat(4, minmax(0, 1fr));
     }
   }
+  /* Glass tiles on the lapis, each lit by its platform's colour on hover. */
   .tile {
     display: grid;
-    grid-template-columns: auto 1fr;
+    grid-template-columns: auto minmax(0, 1fr);
     grid-template-areas:
       'icon body'
       'n n';
     align-items: center;
     gap: var(--space-3);
     height: 100%;
-    padding: var(--space-3);
-    border: 1px solid var(--rule);
-    border-radius: 10px;
-    background: var(--paper);
+    padding: var(--space-3) var(--space-4);
+    border: 1px solid var(--on-rule);
+    border-radius: 14px;
+    background: rgb(247 243 236 / 0.05);
     text-decoration: none;
-    color: var(--ink-2);
-    --icon-cut: var(--paper);
+    color: var(--on-2);
     transition:
-      border-color 0.15s,
-      transform 0.15s,
-      box-shadow 0.15s;
+      border-color 0.2s,
+      background 0.2s,
+      transform 0.2s;
   }
   .tile:hover {
-    border-color: color-mix(in srgb, var(--brand) 55%, var(--rule));
+    border-color: rgb(247 243 236 / 0.45);
+    background: rgb(247 243 236 / 0.1);
     transform: translateY(-2px);
-    box-shadow: 0 6px 18px -10px color-mix(in srgb, var(--brand) 60%, transparent);
   }
   .tile__icon {
     grid-area: icon;
@@ -310,17 +317,17 @@ const sub = (c: (typeof CHANNELS)[number]) => (c.platform === 'youtube' ? LOCALE
     place-items: center;
     width: 2.25rem;
     height: 2.25rem;
-    border-radius: 8px;
-    background: color-mix(in srgb, var(--brand) 12%, transparent);
+    border-radius: 10px;
+    background: var(--on);
     color: var(--brand);
+    --icon-cut: var(--on);
   }
   .tile__icon :global(svg) {
     width: 1.15rem;
     height: 1.15rem;
   }
   .is-tiktok .tile__icon {
-    color: var(--brand-tiktok);
-    background: color-mix(in srgb, var(--ink) 8%, transparent);
+    color: #111;
   }
   .tile__body {
     grid-area: body;
@@ -331,11 +338,11 @@ const sub = (c: (typeof CHANNELS)[number]) => (c.platform === 'youtube' ? LOCALE
   .tile__label {
     font-family: 'IBM Plex Sans', system-ui, sans-serif;
     font-weight: 600;
-    color: var(--ink);
+    color: var(--on);
   }
   .tile__sub {
     font-size: 0.8125rem;
-    color: var(--ink-3);
+    color: var(--on-3);
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
@@ -354,28 +361,29 @@ const sub = (c: (typeof CHANNELS)[number]) => (c.platform === 'youtube' ? LOCALE
     align-items: baseline;
     gap: 0.4rem;
     padding-block-start: var(--space-2);
-    border-block-start: 1px dashed var(--rule);
+    border-block-start: 1px dashed var(--on-rule);
   }
   .tile__n .num {
-    font-family: var(--font-serif);
+    font-family: var(--font-sans);
     font-size: var(--step-1);
-    font-weight: 600;
-    color: var(--ink);
+    font-weight: 700;
+    color: var(--on);
   }
   .tile__unit {
     font-size: 0.75rem;
-    color: var(--ink-3);
+    color: var(--on-3);
   }
 
-  /* Contents, languages, projects, more */
+  /* ---------- Contents, languages, projects, more ---------- */
   .links {
     display: grid;
     gap: var(--space-6) var(--space-5);
     grid-template-columns: repeat(2, minmax(0, 1fr));
-    padding-block: var(--space-6) var(--space-7);
-    border-block-start: 1px solid var(--rule);
+    padding-block: var(--space-7);
+    border-block-start: 1px solid var(--on-rule);
   }
-  .group--contents {
+  .group--contents,
+  .group--langs {
     grid-column: 1 / -1;
   }
   @media (min-width: 48rem) {
@@ -383,7 +391,8 @@ const sub = (c: (typeof CHANNELS)[number]) => (c.platform === 'youtube' ? LOCALE
       grid-template-columns: 2fr 1.2fr 1fr 1fr;
       gap: var(--space-6);
     }
-    .group--contents {
+    .group--contents,
+    .group--langs {
       grid-column: auto;
     }
   }
@@ -401,9 +410,9 @@ const sub = (c: (typeof CHANNELS)[number]) => (c.platform === 'youtube' ? LOCALE
     display: inline-flex;
     gap: 0.6rem;
     align-items: baseline;
-    padding-block: 0.2rem;
+    padding-block: 0.25rem;
     text-decoration: none;
-    color: var(--ink-2);
+    color: var(--on-2);
     transition: color 0.15s;
   }
   .f-list .ext {
@@ -415,25 +424,26 @@ const sub = (c: (typeof CHANNELS)[number]) => (c.platform === 'youtube' ? LOCALE
     height: 0.75rem;
     margin-inline-start: 0.35rem;
     vertical-align: -0.05em;
-    color: var(--ink-3);
+    color: var(--on-3);
   }
   .f-list a:hover,
   .f-link-btn:hover {
-    color: var(--accent);
+    color: var(--on);
   }
   .f-link-btn {
-    padding: 0.2rem 0;
+    padding: 0.25rem 0;
     border: 0;
     background: none;
     font: inherit;
-    color: var(--ink-2);
+    color: var(--on-2);
     cursor: pointer;
   }
   .f-no {
-    font-family: var(--font-serif);
+    font-family: var(--font-sans);
     font-size: 0.75rem;
-    color: var(--ink-3);
+    color: var(--gold);
     min-width: 1.25rem;
+    opacity: 0.8;
   }
 
   .langs {
@@ -445,25 +455,24 @@ const sub = (c: (typeof CHANNELS)[number]) => (c.platform === 'youtube' ? LOCALE
   }
   .langs a {
     display: inline-block;
-    padding: 0.3rem 0.8rem;
-    border: 1px solid var(--rule);
+    padding: 0.35rem 0.9rem;
+    border: 1px solid rgb(247 243 236 / 0.3);
     border-radius: 999px;
-    background: var(--paper);
     text-decoration: none;
-    color: var(--ink-2);
+    color: var(--on);
     font-size: 0.875rem;
     transition:
       border-color 0.15s,
-      color 0.15s;
+      background 0.15s;
   }
   .langs a:hover {
-    border-color: var(--accent);
-    color: var(--accent);
+    border-color: var(--on);
+    background: rgb(247 243 236 / 0.1);
   }
   .langs a[aria-current='true'] {
-    border-color: var(--accent);
-    background: var(--accent);
-    color: var(--paper);
+    border-color: var(--on);
+    background: var(--on);
+    color: #13325e;
     font-weight: 600;
   }
   .langs a[lang='fa'],
@@ -472,6 +481,7 @@ const sub = (c: (typeof CHANNELS)[number]) => (c.platform === 'youtube' ? LOCALE
     font-family: var(--font-persian);
   }
 
+  /* ---------- Fine print ---------- */
   .fine {
     display: flex;
     flex-wrap: wrap;
@@ -479,9 +489,9 @@ const sub = (c: (typeof CHANNELS)[number]) => (c.platform === 'youtube' ? LOCALE
     justify-content: space-between;
     gap: var(--space-4) var(--space-5);
     padding-block: var(--space-5) var(--space-6);
-    border-block-start: 1px solid var(--rule);
+    border-block-start: 1px solid var(--on-rule);
     font-size: 0.8125rem;
-    color: var(--ink-3);
+    color: var(--on-3);
   }
   .fine__text {
     display: grid;
@@ -492,14 +502,14 @@ const sub = (c: (typeof CHANNELS)[number]) => (c.platform === 'youtube' ? LOCALE
     display: inline-flex;
     align-items: center;
     gap: 0.4rem;
-    padding: 0.4rem 0.9rem;
-    border: 1px solid var(--rule);
+    padding: 0.45rem 1rem;
+    border: 1px solid rgb(247 243 236 / 0.4);
     border-radius: 999px;
     text-decoration: none;
-    color: var(--ink-2);
+    color: var(--on);
     transition:
       border-color 0.15s,
-      color 0.15s;
+      background 0.15s;
   }
   .to-top :global(svg) {
     width: 0.9rem;
@@ -507,8 +517,39 @@ const sub = (c: (typeof CHANNELS)[number]) => (c.platform === 'youtube' ? LOCALE
     transform: rotate(-90deg);
   }
   .to-top:hover {
-    border-color: var(--accent);
-    color: var(--accent);
+    border-color: var(--on);
+    background: rgb(247 243 236 / 0.1);
+  }
+
+  /* ---------- Phones ---------- */
+  @media (max-width: 40rem) {
+    .site-footer {
+      --glow-x: 50%;
+    }
+    :root[dir='rtl'] .site-footer {
+      --glow-x: 50%;
+    }
+    .top {
+      padding-block: var(--space-7) var(--space-6);
+    }
+    .tile {
+      padding: var(--space-3);
+      gap: var(--space-2) var(--space-3);
+    }
+    .tile__n .num {
+      font-size: var(--step-0);
+    }
+    .links {
+      padding-block: var(--space-6);
+    }
+    .fine {
+      flex-direction: column-reverse;
+      align-items: stretch;
+      text-align: center;
+    }
+    .to-top {
+      justify-content: center;
+    }
   }
   @media (prefers-reduced-motion: reduce) {
     .tile {

@@ -43,6 +43,9 @@ for (const x of tabyins) {
 }
 
 
+const surahsDone = surahs.filter((m) => translatedCount(m.n) >= m.ayahs).length;
+const ringDash = ((totalTranslated / 6236) * 2 * Math.PI * 52).toFixed(1);
+
 const index = [
   { count: started.length, label: s.quran.surahs, sub: s.quran.indexSub.surahs, to: '#surahs' },
   ...(essays.length ? [{ count: essays.length, label: s.quran.tabyinList, sub: s.quran.indexSub.tabyin, to: '#tabyin' }] : []),
@@ -52,14 +55,30 @@ const index = [
 
 <Base locale={locale} path="quran" noindex={locale !== 'fa'} alternates={false} crumbs={[{ name: s.sections.quran.title, path: 'quran' }]} title={s.sections.quran.title} description={s.sections.quran.lede} image={quranOg('index')} imageAlt={s.sections.quran.title}>
   <div class="wrap">
-    <Chapter locale={locale} no={3} title={s.sections.quran.title} lede={s.sections.quran.lede} />
+    <Chapter locale={locale} no={3} title={s.sections.quran.title} lede={s.sections.quran.lede}>
+      <a class="btn btn--primary" href="#surahs"><Icon name="book" />{s.quran.surahs}</a>
+      {essays.length > 0 && <a class="btn" href="#tabyin">{s.quran.tabyinList}</a>}
+      <div slot="side" class="ring-card" role="progressbar" aria-valuemin="0" aria-valuemax="6236" aria-valuenow={totalTranslated} aria-label={s.quran.progress}>
+        <span class="ring">
+          <svg viewBox="0 0 120 120" aria-hidden="true">
+            <circle class="ring__bg" cx="60" cy="60" r="52" />
+            <circle class="ring__fg" cx="60" cy="60" r="52" stroke-dasharray={`${ringDash} 400`} />
+          </svg>
+          <b class="num">{percent(locale, totalTranslated / 6236)}</b>
+        </span>
+        <span class="ring-card__text">
+          <span class="ring-card__count num">{n(totalTranslated)}<span> / {n(6236)}</span></span>
+          <span class="ring-card__sub">{s.quran.surahsDone(n(surahsDone))}</span>
+        </span>
+      </div>
+    </Chapter>
 
     {locale !== 'fa' && <p class="note-lang">{s.quran.onlyPersian}</p>}
 
     <nav class="index" aria-label={s.sections.quran.title}>
       {
         index.map((x) => (
-          <a href={x.to} class="door">
+          <a href={x.to} class="door card-lift">
             <span class="door__count num">{n(x.count)}</span>
             <span class="door__text">
               <span class="door__label">{x.label}</span>
@@ -173,54 +192,21 @@ const index = [
     margin-block-end: var(--space-6);
   }
 
-  /* ---------- Index: three doors into the page ---------- */
+  /* ---------- Index: three doors into the page, as cards ---------- */
   .index {
     display: grid;
-    grid-auto-flow: column;
-    grid-auto-columns: 1fr;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 15rem), 1fr));
+    gap: var(--space-4);
     margin-block-end: var(--space-6);
-    border-block-end: 1px solid var(--rule);
-  }
-  /* Right under the chapter it sits on the chapter's own rule rather than
-     drawing a second one. */
-  :global(.chapter) + .index {
-    margin-block-start: calc(-1 * var(--space-6) - 1px);
   }
   .door {
-    position: relative;
     display: grid;
     grid-template-columns: auto 1fr auto;
     align-items: center;
     gap: var(--space-4);
-    padding: var(--space-5) var(--space-4);
-    border-block-start: 1px solid var(--rule);
+    padding: var(--space-5);
     color: var(--ink);
     text-decoration: none;
-    transition: background 0.2s;
-  }
-  .door + .door {
-    border-inline-start: 1px solid var(--rule);
-  }
-  /* A hairline of accent grows across the top on hover. */
-  .door::before {
-    content: '';
-    position: absolute;
-    inset-block-start: -1px;
-    inset-inline: 0;
-    height: 2px;
-    background: var(--accent);
-    transform: scaleX(0);
-    transform-origin: var(--start, right);
-    transition: transform 0.3s ease;
-  }
-  :root[dir='ltr'] .door::before {
-    --start: left;
-  }
-  .door:hover {
-    background: var(--paper-2);
-  }
-  .door:hover::before {
-    transform: scaleX(1);
   }
   .door__count {
     min-width: 2.5ch;
@@ -272,9 +258,13 @@ const index = [
   }
   /* Narrow screens: the doors stay side by side, the number over the name. */
   @media (max-width: 46rem) {
+    .index {
+      grid-template-columns: repeat(auto-fit, minmax(0, 1fr));
+      gap: var(--space-2);
+    }
     .door {
       grid-template-columns: 1fr;
-      gap: var(--space-2);
+      gap: var(--space-1);
       padding: var(--space-4) var(--space-3);
       align-content: start;
     }
@@ -287,6 +277,90 @@ const index = [
     .door__sub,
     .door :global(.door__arrow) {
       display: none;
+    }
+  }
+
+  /* ---------- The progress ring on the band ---------- */
+  .ring-card {
+    justify-self: center;
+    display: grid;
+    justify-items: center;
+    gap: var(--space-4);
+    padding: var(--space-6);
+    border: 1px solid var(--on-rule);
+    border-radius: 18px;
+    background: rgb(247 243 236 / 0.06);
+    backdrop-filter: blur(2px);
+    text-align: center;
+  }
+  .ring {
+    position: relative;
+    width: 9.5rem;
+    height: 9.5rem;
+  }
+  .ring svg {
+    width: 100%;
+    height: 100%;
+    rotate: -90deg;
+  }
+  .ring circle {
+    fill: none;
+    stroke-width: 9;
+  }
+  .ring__bg {
+    stroke: rgb(247 243 236 / 0.14);
+  }
+  .ring__fg {
+    stroke: var(--gold);
+    stroke-linecap: round;
+  }
+  .ring b {
+    position: absolute;
+    inset: 0;
+    display: grid;
+    place-items: center;
+    font-family: var(--font-sans);
+    font-size: 1.6rem;
+    font-weight: 700;
+    color: var(--on);
+  }
+  .ring-card__text {
+    display: grid;
+    gap: 0.2rem;
+  }
+  .ring-card__count {
+    font-family: var(--font-sans);
+    font-size: 1.6rem;
+    font-weight: 700;
+    color: var(--on);
+  }
+  .ring-card__count span {
+    font-size: 0.9375rem;
+    font-weight: 400;
+    color: var(--on-3);
+  }
+  .ring-card__sub {
+    font-size: var(--step--1);
+    color: var(--on-2);
+  }
+  @media (max-width: 52rem) {
+    .ring-card {
+      justify-self: stretch;
+      grid-template-columns: auto 1fr;
+      justify-items: start;
+      align-items: center;
+      padding: var(--space-4);
+      text-align: start;
+    }
+    .ring {
+      width: 5.5rem;
+      height: 5.5rem;
+    }
+    .ring b {
+      font-size: 1rem;
+    }
+    .ring-card__count {
+      font-size: 1.35rem;
     }
   }
   /* The search runs the full width of the page here. */
@@ -308,9 +382,9 @@ const index = [
     flex-wrap: wrap;
     align-items: baseline;
     gap: var(--space-2) var(--space-4);
-    padding-block-end: var(--space-3);
-    margin-block-end: var(--space-2);
-    border-block-end: 1px solid var(--ink);
+    padding-block-end: var(--space-4);
+    margin-block-end: var(--space-3);
+    border-block-end: 1px solid var(--rule);
   }
   .total {
     display: grid;
@@ -337,14 +411,25 @@ const index = [
   :root[dir='ltr'] .total__bar {
     --end: right;
   }
+  /* The part's number as the home page's dashed label */
   .part__no {
-    font-family: var(--font-serif);
-    font-size: var(--step-1);
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-2);
+    font-size: 0.875rem;
+    font-weight: 600;
     color: var(--accent);
+  }
+  .part__no::before {
+    content: '';
+    width: 1.5rem;
+    height: 2px;
+    background: currentColor;
   }
   .part__head h2 {
     margin: 0;
-    font-size: var(--step-2);
+    font-size: clamp(1.35rem, 1.2rem + 0.6vw, 1.75rem);
+    font-weight: 700;
   }
   .part__lede {
     margin: 0;

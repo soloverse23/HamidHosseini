@@ -10,6 +10,7 @@ import Note from '../../../components/Note.astro';
 import SearchField from '../../../components/SearchField.astro';
 import { LOCALES, type Locale } from '../../../i18n/locales';
 import { t } from '../../../i18n/strings';
+import { ui } from '../../../i18n/ui';
 import Base from '../../../layouts/Base.astro';
 import { notes, noteTitleCount, quranFa, telegram } from '../../../lib/data';
 import { duplicateOf } from '../../../lib/duplicates';
@@ -91,6 +92,18 @@ const postTitle =
 const thin = props.kind === 'post' && isThin(props.item);
 // Multi-part posts often repeat one heading; the date tells them apart in search results.
 const repeated = props.kind === 'post' && postTitle && noteTitleCount.get(postTitle)! > 1;
+// A year of posting, in twelve 30-day steps up to the newest note: the bars
+// on the band (for the topic, on a topic's page).
+const DAY = 86400000;
+const pool = props.kind === 'list' ? (props.topic ? notes.filter((n) => topicsOf(n).includes(props.topic!)) : notes) : [];
+const yearEnd = pool.length ? Math.max(...pool.map((n) => Date.parse(n.date))) : 0;
+const months = Array.from({ length: 12 }, () => 0);
+for (const n of pool) {
+  const back = Math.floor((yearEnd - Date.parse(n.date)) / (30 * DAY));
+  if (back >= 0 && back < 12) months[11 - back]++;
+}
+const yearTotal = months.reduce((a, b) => a + b, 0);
+const monthMax = Math.max(1, ...months);
 const pageTitle = repeated ? `${postTitle}، ${date(locale, props.item.date)}` : postTitle;
 ---
 
@@ -105,20 +118,42 @@ const pageTitle = repeated ? `${postTitle}، ${date(locale, props.item.date)}` :
       alternates={false}
     >
       <div class="wrap">
-        <Chapter locale={locale} no={4} title={props.topic ? s.topics[props.topic] : s.sections.notes.title} lede={s.sections.notes.lede}>
-          <span class="meta">
-            <span>{s.posts(num(locale, notes.length))}</span>
-            {telegram.profiles.main?.followers && <span>{s.followers(compact(locale, telegram.profiles.main.followers))}</span>}
-          </span>
-          <a class="link-arrow" href="https://t.me/hamidhossaini" rel="noopener" target="_blank">
+        <Chapter
+          locale={locale}
+          no={4}
+          label={props.topic ? s.sections.notes.title : undefined}
+          title={props.topic ? s.topics[props.topic] : s.sections.notes.title}
+          lede={s.sections.notes.lede}
+          stats={[
+            ...(props.topic ? [{ value: num(locale, topicCounts[props.topic]), label: s.topics[props.topic] }] : []),
+            { value: num(locale, notes.length), label: s.posts('').trim() },
+            ...(telegram.profiles.main?.followers ? [{ value: compact(locale, telegram.profiles.main.followers), label: s.followers('').trim() }] : []),
+          ]}
+        >
+          <a class="btn btn--primary" href="https://t.me/hamidhossaini" rel="noopener" target="_blank">
             <Icon name="telegram" /> {s.followOn('Telegram')}
           </a>
+          {props.kind === 'list' && yearTotal > 0 && (
+            <figure slot="side" class="glass year">
+              <figcaption class="year__head">
+                <span class="glass__head">{ui(locale).yearActivity}</span>
+                <span class="year__total num">{ui(locale).yearPosts(num(locale, yearTotal))}</span>
+              </figcaption>
+              <ol class="year__bars" aria-hidden="true">
+                {months.map((m, i) => (
+                  <li class:list={{ 'is-peak': m === monthMax, 'is-now': i === 11 }} style={`--h:${Math.max(4, (m / monthMax) * 100).toFixed(1)}%`} title={num(locale, m)}>
+                    <span class="year__n num">{m > 0 ? num(locale, m) : ''}</span>
+                  </li>
+                ))}
+              </ol>
+            </figure>
+          )}
         </Chapter>
 
         <div class="notes-layout">
-          <nav class="topics" aria-label={s.notes.topics}>
+          <nav class="topics card-lift" aria-label={s.notes.topics}>
             <SearchField locale={locale} type="notes" class="topics__search" />
-            <p class="eyebrow">{s.notes.topics}</p>
+            <p class="dash-label">{s.notes.topics}</p>
             <ul class="chips">
               <li>
                 <a class="chip" href={listHref(undefined, 1)} aria-current={!props.topic ? 'page' : undefined}>
@@ -258,6 +293,70 @@ const pageTitle = repeated ? `${postTitle}، ${date(locale, props.item.date)}` :
 }
 
 <style>
+  /* ---------- A year of posting, on the band ---------- */
+  .year {
+    margin: 0;
+  }
+  .year__head {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: baseline;
+    gap: var(--space-2) var(--space-4);
+  }
+  .year__total {
+    font-size: var(--step--1);
+    color: rgb(247 243 236 / 0.74);
+  }
+  .year__bars {
+    list-style: none;
+    padding: 0;
+    margin-block-start: var(--space-3);
+    display: grid;
+    grid-template-columns: repeat(12, minmax(0, 1fr));
+    align-items: end;
+    gap: 6px;
+    height: 9.5rem;
+    border-block-end: 1px solid rgb(247 243 236 / 0.18);
+  }
+  /* Oldest at the reading start, newest at the end, in either direction. */
+  .year__bars li {
+    position: relative;
+    height: var(--h);
+    border-radius: 5px 5px 0 0;
+    background: rgb(247 243 236 / 0.22);
+    transition: background 0.2s;
+  }
+  .year__bars li:hover {
+    background: rgb(247 243 236 / 0.45);
+  }
+  .year__bars li.is-now {
+    background: rgb(240 207 134 / 0.55);
+  }
+  .year__bars li.is-peak {
+    background: #f0cf86;
+  }
+  .year__n {
+    position: absolute;
+    inset-block-end: calc(100% + 4px);
+    inset-inline: -4px;
+    text-align: center;
+    font-size: 0.6875rem;
+    color: rgb(247 243 236 / 0.74);
+    opacity: 0;
+    transition: opacity 0.2s;
+  }
+  .year__bars li.is-peak .year__n,
+  .year__bars li:hover .year__n {
+    opacity: 1;
+  }
+  @media (max-width: 52rem) {
+    .year__bars {
+      height: 6.5rem;
+      gap: 4px;
+    }
+  }
+
   :global(.topics__search) {
     margin-block-end: var(--space-5);
   }
@@ -280,8 +379,27 @@ const pageTitle = repeated ? `${postTitle}، ${date(locale, props.item.date)}` :
       align-items: flex-start;
     }
   }
-  .topics .eyebrow {
+  .topics {
+    min-width: 0;
+    padding: var(--space-5);
+  }
+  .topics .dash-label {
     margin-block-end: var(--space-3);
+  }
+  @media (max-width: 61.99rem) {
+    .topics {
+      padding: var(--space-4);
+    }
+    .topics .chips {
+      flex-wrap: nowrap;
+      overflow-x: auto;
+      scrollbar-width: none;
+      margin-inline: calc(-1 * var(--space-4));
+      padding-inline: var(--space-4);
+    }
+    .topics .chips::-webkit-scrollbar {
+      display: none;
+    }
   }
   .topics ul {
     list-style: none;

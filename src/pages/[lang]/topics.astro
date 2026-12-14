@@ -20,23 +20,57 @@ const locale = Astro.params.lang as Locale;
 const s = t(locale);
 const u = ui(locale);
 const noteCounts = Object.fromEntries(TOPIC_KEYS.map((k) => [k, notes.filter((n) => topicsOf(n).includes(k)).length]));
+const noteTopics = TOPIC_KEYS.filter((k) => noteCounts[k] > 0);
+// The most written-about topics, for the card on the band.
+const top = [...noteTopics].sort((a, b) => noteCounts[b] - noteCounts[a]).slice(0, 6);
+const topMax = top.length ? noteCounts[top[0]] : 1;
 const pick = (l: Partial<Record<Locale, string>> | undefined) => (l ? (l[locale] ?? l.en ?? l.fa ?? '') : '');
 ---
 
 <Base locale={locale} path="topics" crumbs={[{ name: s.nav.topics, path: 'topics' }]} title={s.nav.topics} description={u.topicsLede}>
   <div class="wrap">
-    <Chapter locale={locale} title={s.nav.topics} lede={u.topicsLede} />
-    <p class="meta interim">{u.topicsInterim}</p>
+    <Chapter
+      locale={locale}
+      no={2}
+      title={s.nav.topics}
+      lede={u.topicsLede}
+      stats={[
+        { value: num(locale, noteTopics.length), label: u.noteTopics },
+        { value: num(locale, categoriesInUse.length), label: u.articleTopics },
+      ]}
+    >
+      <a class="btn btn--primary" href="#t-notes">{u.noteTopics}</a>
+      <a class="btn" href="#t-articles">{u.articleTopics}</a>
+      {
+        top.length > 0 && (
+          <nav slot="side" class="glass top" aria-labelledby="top-h">
+            <p class="glass__head" id="top-h">{u.noteTopics}</p>
+            <ol>
+              {top.map((k) => (
+                <li>
+                  <a href={href('fa', `notes/topic/${k}`)} style={`--w:${((noteCounts[k] / topMax) * 100).toFixed(1)}%`}>
+                    <span class="top__name">{s.topics[k]}</span>
+                    <span class="top__n num">{num(locale, noteCounts[k])}</span>
+                    <span class="top__bar" aria-hidden="true"></span>
+                  </a>
+                </li>
+              ))}
+            </ol>
+          </nav>
+        )
+      }
+    </Chapter>
+    <p class="interim">{u.topicsInterim}</p>
 
     <section class="block" aria-labelledby="t-notes">
-      <h2 id="t-notes">{u.noteTopics}</h2>
+      <div class="sect-head"><h2 id="t-notes">{u.noteTopics}</h2></div>
       <ul class="topics">
         {
-          TOPIC_KEYS.filter((k) => noteCounts[k] > 0).map((k) => (
+          noteTopics.map((k) => (
             <li>
-              <a href={href('fa', `notes/topic/${k}`)}>
+              <a class="card-lift" href={href('fa', `notes/topic/${k}`)}>
                 <span class="topics__name">{s.topics[k]}</span>
-                <span class="meta num">{num(locale, noteCounts[k])}</span>
+                <span class="topics__n num">{num(locale, noteCounts[k])}</span>
               </a>
             </li>
           ))
@@ -45,14 +79,14 @@ const pick = (l: Partial<Record<Locale, string>> | undefined) => (l ? (l[locale]
     </section>
 
     <section class="block" aria-labelledby="t-articles">
-      <h2 id="t-articles">{u.articleTopics}</h2>
+      <div class="sect-head"><h2 id="t-articles">{u.articleTopics}</h2></div>
       <ul class="topics">
         {
           categoriesInUse.map((k) => (
             <li>
-              <a href={href(locale, `articles/topic/${k}`)}>
+              <a class="card-lift" href={href(locale, `articles/topic/${k}`)}>
                 <span class="topics__name">{pick(CATEGORIES[k].title)}</span>
-                <span class="meta num">{num(locale, categoryCounts[k])}</span>
+                <span class="topics__n num">{num(locale, categoryCounts[k])}</span>
                 {CATEGORIES[k].summary && <span class="topics__sum">{pick(CATEGORIES[k].summary)}</span>}
               </a>
             </li>
@@ -64,44 +98,122 @@ const pick = (l: Partial<Record<Locale, string>> | undefined) => (l ? (l[locale]
 </Base>
 
 <style>
+  /* ---------- The most written-about topics, on the band ---------- */
+  .top ol {
+    list-style: none;
+    padding: 0;
+    display: grid;
+    gap: var(--space-1);
+  }
+  .top a {
+    display: grid;
+    grid-template-columns: 1fr auto;
+    gap: 0.35rem var(--space-3);
+    padding: var(--space-2) 0;
+    color: #f7f3ec;
+    text-decoration: none;
+  }
+  .top__name {
+    font-weight: 500;
+  }
+  .top__n {
+    font-weight: 700;
+  }
+  .top__bar {
+    grid-column: 1 / -1;
+    height: 4px;
+    border-radius: 4px;
+    background: linear-gradient(to var(--end, left), #f0cf86 var(--w), rgb(247 243 236 / 0.12) var(--w));
+  }
+  :root[dir='ltr'] .top__bar {
+    --end: right;
+  }
+  .top a:hover .top__name {
+    color: #f0cf86;
+  }
   .interim {
-    margin-block-end: var(--space-6);
+    margin-block-end: var(--space-7);
     max-width: var(--measure);
+    padding: var(--space-3) var(--space-4);
+    border-inline-start: 3px solid var(--accent);
+    border-radius: 4px;
+    background: var(--paper-2);
+    font-size: var(--step--1);
+    color: var(--ink-2);
+  }
+  .block {
+    scroll-margin-block-start: calc(var(--header-h) + var(--space-5));
   }
   .block + .block {
-    margin-block-start: var(--space-7);
+    margin-block-start: var(--space-8);
   }
-  h2 {
-    font-size: var(--step-1);
-    margin-block-end: var(--space-4);
+  .sect-head {
+    padding-block-end: var(--space-3);
+    border-block-end: 1px solid var(--rule);
+    margin-block-end: var(--space-5);
+  }
+  .sect-head h2::before {
+    content: '';
+    display: inline-block;
+    width: 1.5rem;
+    height: 2px;
+    margin-inline-end: var(--space-3);
+    vertical-align: middle;
+    background: var(--accent);
   }
   .topics {
     list-style: none;
     padding: 0;
     display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(16rem, 1fr));
-    gap: var(--space-3);
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, 16rem), 1fr));
+    gap: var(--space-4);
   }
   .topics a {
     display: grid;
     grid-template-columns: 1fr auto;
-    gap: var(--space-1) var(--space-3);
+    align-items: center;
+    gap: var(--space-2) var(--space-3);
     height: 100%;
-    padding: var(--space-4);
-    border: 1px solid var(--rule);
-    border-radius: var(--radius);
+    padding: var(--space-5);
     text-decoration: none;
     color: var(--ink);
   }
-  .topics a:hover {
-    border-color: var(--accent);
-  }
   .topics__name {
     font-weight: 600;
+    font-size: var(--step-0);
+  }
+  .topics a:hover .topics__name {
+    color: var(--accent);
+  }
+  .topics__n {
+    min-width: 2.25rem;
+    padding: 0.15em 0.6em;
+    border-radius: 999px;
+    background: var(--accent-wash);
+    color: var(--accent);
+    font-size: var(--step--1);
+    font-weight: 600;
+    text-align: center;
   }
   .topics__sum {
     grid-column: 1 / -1;
     font-size: var(--step--1);
+    line-height: 1.7;
     color: var(--ink-2);
+  }
+  @media (max-width: 40rem) {
+    .topics {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: var(--space-3);
+    }
+    .topics a {
+      padding: var(--space-4);
+      grid-template-columns: 1fr;
+      align-content: start;
+      justify-items: start;
+    }
+    .topics__sum {
+      display: none;
+    }
   }
 </style>
