@@ -215,7 +215,7 @@ const companionLabel = (c: FeedItem) =>
             </a>
             {entry.verses && (
               <a href={href(locale, `quran/${entry.verses.surah}#a${entry.verses.from}`)} class="card__chip">
-                <Icon name="book" />
+                <Icon name="quran" />
                 <span>{surahName(entry.verses.surah)}</span>
                 <bdi dir="ltr">
                   {`${num(locale, entry.verses.surah)}:${num(locale, entry.verses.from)}${
@@ -371,7 +371,7 @@ const companionLabel = (c: FeedItem) =>
         <article class="card card--quran" data-kind="quran">
           <div class="card__meta">
             <span class="src" style="--brand:var(--accent)">
-              <Icon name="book" /> {u.quranLabel}
+              <Icon name="quran" /> {u.quranLabel}
             </span>
             {!bare && <time datetime={entry.date}>{time(entry.date)}</time>}
           </div>
@@ -400,7 +400,7 @@ const companionLabel = (c: FeedItem) =>
               {shown.map((r) => (
                 <li class="qrev__item">
                   <a class="qrev__ref" href={verseHref(r.v)}>
-                    <Icon name="book" />
+                    <Icon name="quran" />
                     <span>{verseRef(r.v)}</span>
                   </a>
                   <p class="qrev__text" set:html={r.html} />
@@ -418,7 +418,7 @@ const companionLabel = (c: FeedItem) =>
                 {rest.map((r) => (
                   <li class="qrev__item">
                     <a class="qrev__ref" href={verseHref(r.v)}>
-                      <Icon name="book" />
+                      <Icon name="quran" />
                       <span>{verseRef(r.v)}</span>
                     </a>
                     <p class="qrev__text" set:html={r.html} />
@@ -448,7 +448,7 @@ const companionLabel = (c: FeedItem) =>
         <article class="card card--quran card--tabyin" data-kind="quran">
           <div class="card__meta">
             <span class="src" style="--brand:var(--accent)">
-              <Icon name="book" /> {u.quranLabel}
+              <Icon name="quran" /> {u.quranLabel}
             </span>
             {!bare && <time datetime={entry.date}>{time(entry.date)}</time>}
             <span class:list={['qtab__badge', { 'is-new': allNew }]}>{badge}</span>

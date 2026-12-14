@@ -40,7 +40,7 @@ const notes = (v.notes ?? []).map((x, i) => linkRoots(richNote(x, meta.n, localP
 const cited = citationsOf(meta.n, ayah);
 const fromVerses = cited.filter((c) => c.kind === 'verse');
 const elsewhere = cited.filter((c) => c.kind !== 'verse');
-const ICON: Record<Citation['kind'], 'telegram' | 'file' | 'youtube' | 'book'> = { note: 'telegram', article: 'file', video: 'youtube', verse: 'book' };
+const ICON: Record<Citation['kind'], 'telegram' | 'file' | 'youtube' | 'quran'> = { note: 'telegram', article: 'file', video: 'youtube', verse: 'quran' };
 const url = new URL(href('fa', `quran/${meta.n}/${ayah}`), Astro.site).toString();
 ---
 
@@ -173,7 +173,7 @@ const url = new URL(href('fa', `quran/${meta.n}/${ayah}`), Astro.site).toString(
       <a class="whole" href={`${href(locale, `quran/${meta.n}`)}#a${ayah}`}>{s.quran.wholeSurah}</a>
       {next ? <a class="next" href={verseHref(next)}><span class="meta">{s.quran.nextVerse}</span><span>{meta.fa} {n(next.ayah)}</span></a> : <span />}
     </nav>
-    <p class="meta source"><Icon name="book" /> {s.quran.arabicSource}</p>
+    <p class="meta source"><Icon name="quran" /> {s.quran.arabicSource}</p>
   </article>
 </Base>
 

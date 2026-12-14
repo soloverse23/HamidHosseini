@@ -111,8 +111,13 @@ const two = new Intl.NumberFormat(LOCALE_META[locale].intl, { minimumIntegerDigi
 
 <script>
   // Turns the slides: on its own every few seconds, by the dots, by the
-  // covers waiting behind the front one, by swiping, and by the arrow keys. It holds still while a reader is
-  // pointing at it, has focus in it, or cannot see it.
+  // covers waiting behind the front one, by swiping, and by the arrow keys.
+  // It holds still while a reader points at the book in front (its cover or
+  // its text) or the dots, while a keyboard reader is inside it, and while it
+  // cannot be seen; it then picks up where it stopped. The band is the full
+  // width of the page, so merely being over it does not count, nor does the
+  // focus a mouse click leaves behind.
+  const DWELL = 4000;
   const slider = document.querySelector<HTMLElement>('[data-slider]');
   const slides = slider ? [...slider.querySelectorAll<HTMLElement>('[data-slide]')] : [];
   if (slider && slides.length > 1) {
@@ -123,10 +128,17 @@ const two = new Intl.NumberFormat(LOCALE_META[locale].intl, { minimumIntegerDigi
     let held = false;
     let seen = true;
     let timer = 0;
+    let ticking = false;
+    let left = DWELL;
+    let startedAt = 0;
+    slider.style.setProperty('--dwell', `${DWELL}ms`);
     const count = slider.querySelector<HTMLElement>('[data-slide-no]');
     const two = new Intl.NumberFormat(slider.dataset.intl, { minimumIntegerDigits: 2, useGrouping: false });
 
     const go = (to: number) => {
+      clearTimeout(timer);
+      ticking = false;
+      left = DWELL;
       at = (to + slides.length) % slides.length;
       slides.forEach((el, i) => {
         const on = i === at;
@@ -142,10 +154,19 @@ const two = new Intl.NumberFormat(LOCALE_META[locale].intl, { minimumIntegerDigi
       if (count) count.textContent = two.format(at + 1);
       schedule();
     };
+    const running = () => !held && !still && seen && !document.hidden;
     const schedule = () => {
-      clearTimeout(timer);
-      slider.toggleAttribute('data-paused', held || still);
-      if (!held && !still && seen && !document.hidden) timer = window.setTimeout(() => go(at + 1), 7000);
+      slider.toggleAttribute('data-paused', still);
+      slider.toggleAttribute('data-held', !still && !running());
+      if (running() && !ticking) {
+        startedAt = performance.now();
+        timer = window.setTimeout(() => go(at + 1), left);
+        ticking = true;
+      } else if (!running() && ticking) {
+        clearTimeout(timer);
+        left = Math.max(0, left - (performance.now() - startedAt));
+        ticking = false;
+      }
     };
 
     dots.forEach((d, i) => d.addEventListener('click', () => go(i)));
@@ -163,14 +184,32 @@ const two = new Intl.NumberFormat(LOCALE_META[locale].intl, { minimumIntegerDigi
       go(at + (forward ? 1 : -1));
     });
 
-    const hold = (on: boolean) => {
-      held = on;
+    let pointing = false;
+    let keyed = false;
+    const hold = () => {
+      if (held === (pointing || keyed)) return;
+      held = pointing || keyed;
       schedule();
     };
-    slider.addEventListener('pointerenter', (e) => e.pointerType === 'mouse' && hold(true));
-    slider.addEventListener('pointerleave', (e) => e.pointerType === 'mouse' && hold(false));
-    slider.addEventListener('focusin', () => hold(true));
-    slider.addEventListener('focusout', (e) => !slider.contains(e.relatedTarget as Node) && hold(false));
+    const hot = '.slide[data-active] .b3d, .slide[data-active] .slide__body > *, .slider__dots';
+    slider.addEventListener('pointerover', (e) => {
+      if (e.pointerType !== 'mouse') return;
+      pointing = !!(e.target as Element).closest(hot);
+      hold();
+    });
+    slider.addEventListener('pointerleave', () => {
+      pointing = false;
+      hold();
+    });
+    slider.addEventListener('focusin', (e) => {
+      keyed = (e.target as Element).matches(':focus-visible');
+      hold();
+    });
+    slider.addEventListener('focusout', (e) => {
+      if (slider.contains(e.relatedTarget as Node)) return;
+      keyed = false;
+      hold();
+    });
     document.addEventListener('visibilitychange', schedule);
     new IntersectionObserver(([e]) => {
       seen = e!.isIntersecting;
@@ -182,6 +221,7 @@ const two = new Intl.NumberFormat(LOCALE_META[locale].intl, { minimumIntegerDigi
     slider.addEventListener('pointerdown', (e) => {
       if (e.pointerType !== 'mouse') start = { x: e.clientX, y: e.clientY };
     });
+    slider.addEventListener('pointercancel', () => (start = undefined));
     slider.addEventListener('pointerup', (e) => {
       if (!start) return;
       const dx = e.clientX - start.x;
@@ -204,6 +244,9 @@ const two = new Intl.NumberFormat(LOCALE_META[locale].intl, { minimumIntegerDigi
     min-height: clamp(24rem, 62svh, 32rem);
     overflow: hidden;
     isolation: isolate;
+    /* Vertical drags still scroll the page; sideways ones are swipes for the
+       slider, which the browser would otherwise take and cancel. */
+    touch-action: pan-y;
   }
   .slide {
     --cover-h: clamp(15rem, 44svh, 21rem);
@@ -215,14 +258,16 @@ const two = new Intl.NumberFormat(LOCALE_META[locale].intl, { minimumIntegerDigi
     padding-block: var(--space-6) calc(var(--space-6) + 1.5rem);
     opacity: 0;
     visibility: hidden;
+    /* The slide leaving goes quickly, before the next one comes up, so the
+       two never show through each other. */
     transition:
-      opacity 0.9s ease,
-      visibility 0s linear 0.9s;
+      opacity 0.3s ease,
+      visibility 0s linear 0.3s;
   }
   .slide[data-active] {
     opacity: 1;
     visibility: visible;
-    transition: opacity 0.9s ease;
+    transition: opacity 0.6s ease 0.2s;
     z-index: 1;
   }
   .slide .lapis__glow {
@@ -415,7 +460,10 @@ const two = new Intl.NumberFormat(LOCALE_META[locale].intl, { minimumIntegerDigi
   }
   .slider__dot[aria-current] span::after {
     inline-size: 100%;
-    animation: dot 7s linear;
+    animation: dot var(--dwell, 4s) linear;
+  }
+  .slider[data-held] .slider__dot[aria-current] span::after {
+    animation-play-state: paused;
   }
   .slider[data-paused] .slider__dot[aria-current] span::after {
     animation: none;

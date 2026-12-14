@@ -259,7 +259,7 @@ const pageTitle = repeated ? `${postTitle}، ${date(locale, props.item.date)}` :
           </a>
           {firstRef && lastRef && (
             <a class="btn" href={href(locale, `quran/${firstRef.surah}#a${firstRef.ayah}`)}>
-              <Icon name="book" /> {s.nav.quran} {num(locale, firstRef.surah)}:{num(locale, firstRef.ayah)}
+              <Icon name="quran" /> {s.nav.quran} {num(locale, firstRef.surah)}:{num(locale, firstRef.ayah)}
               {lastRef.ayah !== firstRef.ayah ? `–${num(locale, lastRef.ayah)}` : ''}
             </a>
           )}

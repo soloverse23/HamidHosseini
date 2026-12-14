@@ -123,8 +123,8 @@ const first = timeline(locale)[0];
 const next = timeline(locale)[1];
 
 /* The main sections as tiles under the hero */
-const quick: { key: string; icon: 'book' | 'quote' | 'telegram' | 'youtube' | 'play' | 'file'; title: string; count?: string }[] = [
-  { key: 'quran', icon: 'book', title: s.nav.quran, count: s.quran.verses(n(totalTranslated)) },
+const quick: { key: string; icon: 'book' | 'quran' | 'quote' | 'telegram' | 'youtube' | 'play' | 'file'; title: string; count?: string }[] = [
+  { key: 'quran', icon: 'quran', title: s.nav.quran, count: s.quran.verses(n(totalTranslated)) },
   { key: 'notes', icon: 'telegram', title: s.sections.notes.title, count: s.posts(n(notes.length)) },
   { key: 'videos', icon: 'youtube', title: s.sections.series.title, count: s.videosCount(n(youtube.items.length)) },
   { key: 'shorts', icon: 'play', title: s.nav.shorts, count: s.videosCount(n(tiktok.items.length + instagram.items.length + shorts.length)) },
@@ -169,7 +169,7 @@ const jsonLd = [
                 <Icon name="arrow" class="flip" />
               </a>
               <a class="btn" href={href(locale, 'quran')}>
-                <Icon name="book" />
+                <Icon name="quran" />
                 {u.openQuran}
               </a>
             </p>
@@ -504,7 +504,7 @@ const jsonLd = [
           <button type="button" aria-pressed="false" data-filter="video"><Icon name="youtube" />{u.videos}</button>
           <button type="button" aria-pressed="false" data-filter="shorts"><Icon name="tiktok" />{u.shorts}</button>
           {instagram.items.length > 0 && <button type="button" aria-pressed="false" data-filter="photo"><Icon name="instagram" />{u.instagram}</button>}
-          {locale === 'fa' && <button type="button" aria-pressed="false" data-filter="quran"><Icon name="book" />{u.quranFilter}</button>}
+          {locale === 'fa' && <button type="button" aria-pressed="false" data-filter="quran"><Icon name="quran" />{u.quranFilter}</button>}
         </div>
       </div>
     </div>

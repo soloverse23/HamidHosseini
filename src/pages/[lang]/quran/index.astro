@@ -56,7 +56,7 @@ const index = [
 <Base locale={locale} path="quran" noindex={locale !== 'fa'} alternates={false} crumbs={[{ name: s.sections.quran.title, path: 'quran' }]} title={s.sections.quran.title} description={s.sections.quran.lede} image={quranOg('index')} imageAlt={s.sections.quran.title}>
   <div class="wrap">
     <Chapter locale={locale} no={3} title={s.sections.quran.title} lede={s.sections.quran.lede}>
-      <a class="btn btn--primary" href="#surahs"><Icon name="book" />{s.quran.surahs}</a>
+      <a class="btn btn--primary" href="#surahs"><Icon name="quran" />{s.quran.surahs}</a>
       {essays.length > 0 && <a class="btn" href="#tabyin">{s.quran.tabyinList}</a>}
       <div slot="side" class="ring-card" role="progressbar" aria-valuemin="0" aria-valuemax="6236" aria-valuenow={totalTranslated} aria-label={s.quran.progress}>
         <span class="ring">
