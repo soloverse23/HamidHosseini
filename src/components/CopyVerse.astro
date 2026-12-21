@@ -1,0 +1,82 @@
+---
+// A small icon button that copies a verse; see scripts/copy-verse.
+//   all: the Arabic with its address, the translation below (by the verse number)
+//   ar:  the Arabic with its address (at the end of the Arabic)
+//   tr:  the translation with its address (at the end of the translation)
+import Icon from './Icon.astro';
+import { type Locale } from '../i18n/locales';
+import { t } from '../i18n/strings';
+
+interface Props {
+  mode: 'all' | 'ar' | 'tr';
+  locale: Locale;
+  /** The address, without brackets: سورهٔ X، آیهٔ N */
+  ref: string;
+  /** The verse's own page, absolute. */
+  url: string;
+  class?: string;
+}
+const { mode, locale, ref, url, class: cls } = Astro.props;
+const s = t(locale).quran;
+const label = mode === 'ar' ? s.copyArabic : mode === 'tr' ? s.copyTranslation : s.copyVerseHint;
+---
+
+<button
+  class:list={['cv', `cv--${mode}`, cls]}
+  type="button"
+  data-copy-verse={mode}
+  data-ref={ref}
+  data-url={url}
+  data-done={s.verseCopied}
+  title={label}
+  aria-label={`${label} (${ref})`}
+>
+  <Icon name="copy" class="cv__icon" />
+  <Icon name="check" class="cv__done" />
+</button>
+
+<style>
+  .cv {
+    display: inline-grid;
+    place-items: center;
+    inline-size: 1.75rem;
+    block-size: 1.75rem;
+    padding: 0;
+    border: 0;
+    border-radius: 999px;
+    background: none;
+    color: var(--ink-3);
+    vertical-align: middle;
+    cursor: pointer;
+    opacity: 0.55;
+    transition:
+      opacity 0.15s,
+      color 0.15s,
+      background 0.15s;
+  }
+  .cv:hover,
+  .cv:focus-visible,
+  .cv.is-copied {
+    opacity: 1;
+    color: var(--accent);
+    background: var(--accent-wash);
+  }
+  .cv :global(svg) {
+    inline-size: 1rem;
+    block-size: 1rem;
+  }
+  .cv :global(.cv__done),
+  .cv.is-copied :global(.cv__icon) {
+    display: none;
+  }
+  .cv.is-copied :global(.cv__done) {
+    display: block;
+  }
+  /* Inline at the end of a line of text: a little air before it. */
+  .cv--ar,
+  .cv--tr {
+    margin-inline-start: 0.35em;
+    font-size: 1rem;
+    line-height: 1;
+  }
+</style>

@@ -1,5 +1,6 @@
 ---
 import '@fontsource/amiri-quran/400.css';
+import CopyVerse from '../../../components/CopyVerse.astro';
 import Icon from '../../../components/Icon.astro';
 import Tabyin from '../../../components/Tabyin.astro';
 import { LOCALES, LOCALE_META, isRtl, type Locale } from '../../../i18n/locales';
@@ -195,19 +196,29 @@ const ticks = Array.from({ length: Math.floor((N - 1) / tickStep) }, (_, i) => (
           const tabyinTitle = tabyin && 'h' in tabyin[0] ? tabyin[0].h : undefined;
           return (
             <li id={`a${a}`} class:list={['ayah', { 'ayah--none': !v }]} data-a={a} data-verse>
-              <a
-                class="ayah__n"
-                href={v ? href('fa', `quran/${meta.n}/${a}`) : `#a${a}`}
-                aria-label={v ? s.quran.verseTitle(n(a), meta.fa) : `${meta.n}:${a}`}
-                lang="ar"
-                translate="no"
-              >
-                ۝{num('ar', a)}
-              </a>
-              <p class="quran-ar ayah__ar" lang="ar" translate="no" data-ar>{text}</p>
+              <div class="ayah__side">
+                <a
+                  class="ayah__n"
+                  href={v ? href('fa', `quran/${meta.n}/${a}`) : `#a${a}`}
+                  aria-label={v ? s.quran.verseTitle(n(a), meta.fa) : `${meta.n}:${a}`}
+                  lang="ar"
+                  translate="no"
+                >
+                  ۝{num('ar', a)}
+                </a>
+                {v && <CopyVerse mode="all" locale={locale} ref={verseRef(a)} url={verseUrl(a)} />}
+              </div>
+              <p class="quran-ar ayah__ar" lang="ar" translate="no">
+                <span data-ar>{text}</span>
+                {v && <CopyVerse mode="ar" locale={locale} ref={verseRef(a)} url={verseUrl(a)} />}
+              </p>
               {v ? (
                 <div class="ayah__body">
-                  <p class="ayah__text" lang="fa" dir="rtl" translate="no" data-tr>{v.text}</p>
+                  <p class="ayah__text" lang="fa" dir="rtl" translate="no">
+                    <span data-tr>{v.text}</span>
+                    <CopyVerse mode="tr" locale={locale} ref={verseRef(a)} url={verseUrl(a)} />
+                  </p>
+                  {(hasNotes || tabyin || v.post) && (
                     <div class="ayah__foot">
                       {hasNotes && (
                         <details class="fold">
@@ -236,27 +247,13 @@ const ticks = Array.from({ length: Math.floor((N - 1) / tickStep) }, (_, i) => (
                           </div>
                         </details>
                       )}
-                      <button
-                        class="copy"
-                        type="button"
-                        data-copy-verse
-                        data-ref={verseRef(a)}
-                        data-url={verseUrl(a)}
-                        data-label={s.quran.copyVerse}
-                        data-done={s.quran.verseCopied}
-                        title={s.quran.copyVerseHint}
-                        aria-label={`${s.quran.copyVerseHint} (${verseRef(a)})`}
-                      >
-                        <Icon name="copy" class="copy__icon" />
-                        <Icon name="check" class="copy__done" />
-                        <span class="copy__label" aria-live="polite">{s.quran.copyVerse}</span>
-                      </button>
                       {v.post && (
                         <a class="ayah__src" href={`https://t.me/hamidhossaini/${v.post}`} rel="noopener" target="_blank" dir={isRtl(locale) ? 'rtl' : 'ltr'}>
                           {s.quran.proposedIn} #{plain(locale, v.post)}{v.date && ` · ${date(locale, v.date, 'short')}`}
                         </a>
                       )}
                     </div>
+                  )}
                 </div>
               ) : (
                 <p class="ayah__missing meta">{s.quran.notTranslated}</p>
@@ -1108,10 +1105,14 @@ const ticks = Array.from({ length: Math.floor((N - 1) / tickStep) }, (_, i) => (
     }
   }
   /* The verse's number, in the Hafs font's end-of-verse medallion (۝ + digits), opens the verse. */
-  .ayah__n {
+  .ayah__side {
     grid-row: span 2;
-    justify-self: center;
-    align-self: start;
+    display: grid;
+    justify-items: center;
+    align-content: start;
+    gap: var(--space-1);
+  }
+  .ayah__n {
     margin-block-start: 0.35rem;
     font-family: var(--font-quran);
     font-size: 2.1rem;
@@ -1140,6 +1141,24 @@ const ticks = Array.from({ length: Math.floor((N - 1) / tickStep) }, (_, i) => (
     line-height: 2.05;
     color: var(--ink);
     text-wrap: pretty;
+  }
+  /* Copy buttons stay quiet until the verse is pointed at. */
+  .ayah :global(.cv) {
+    opacity: 0.3;
+  }
+  .ayah:hover :global(.cv),
+  .ayah:focus-within :global(.cv) {
+    opacity: 0.65;
+  }
+  .ayah :global(.cv:hover),
+  .ayah :global(.cv:focus-visible),
+  .ayah :global(.cv.is-copied) {
+    opacity: 1;
+  }
+  @media (hover: none) {
+    .ayah :global(.cv) {
+      opacity: 0.6;
+    }
   }
   .ayah--none .ayah__ar {
     color: var(--ink-2);
@@ -1269,42 +1288,6 @@ const ticks = Array.from({ length: Math.floor((N - 1) / tickStep) }, (_, i) => (
       opacity: 0;
       translate: 0 -4px;
     }
-  }
-  .copy {
-    display: inline-flex;
-    align-items: center;
-    gap: var(--space-2);
-    padding: 0.3rem 0.8rem;
-    border: 1px solid transparent;
-    border-radius: 999px;
-    background: none;
-    font: inherit;
-    font-size: var(--step--1);
-    color: var(--ink-3);
-    cursor: pointer;
-    transition:
-      border-color 0.15s,
-      color 0.15s;
-  }
-  .copy:hover,
-  .copy:focus-visible {
-    border-color: var(--rule-strong);
-    color: var(--accent);
-  }
-  .copy :global(svg) {
-    width: 1rem;
-    height: 1rem;
-    flex: none;
-  }
-  .copy :global(.copy__done),
-  .copy.is-copied :global(.copy__icon) {
-    display: none;
-  }
-  .copy.is-copied :global(.copy__done) {
-    display: block;
-  }
-  .copy.is-copied {
-    color: var(--accent);
   }
   .ayah__src {
     margin-inline-start: auto;
