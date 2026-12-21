@@ -9,23 +9,27 @@
 // the Arabic in a Quran face and the translation in a Persian one. Plain text
 // for everything else.
 //
-// A button opts in with data-copy-verse and data-ref (the address); the
-// texts are read from the nearest [data-verse]: its [data-ar] and [data-tr].
+// In the rich text the address is a link to the verse's own page.
+//
+// A button opts in with data-copy-verse, data-ref (the address, without
+// brackets) and data-url (the verse's page); the texts are read from the
+// nearest [data-verse]: its [data-ar] and [data-tr].
 import { track } from '../lib/analytics';
 
 // KFGQPC Hafs v30 registers as "KFGQPC Hafs V3"; older KFGQPC fonts as "KFGQPC HAFS Uthmanic Script".
-const AR_FONT = "'KFGQPC Hafs V3', 'KFGQPC HAFS Uthmanic Script','Amiri Quran', 'Traditional Arabic', 'Scheherazade New', serif";
+const AR_FONT = "'KFGQPC Hafs V3', 'KFGQPC HAFS Uthmanic Script', 'Amiri Quran', 'Traditional Arabic', 'Scheherazade New', serif";
 const FA_FONT = "'B Nazanin', 'IRANSans', 'Vazirmatn', Tahoma, sans-serif";
 
 const esc = (s: string) => s.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]!);
 const clean = (s: string | null | undefined) => (s ?? '').replace(/\s+/g, ' ').trim();
 
-function forms(ar: string, tr: string, ref: string) {
-  const text = `${ar} ${ref}\n${tr}`;
+function forms(ar: string, tr: string, ref: string, url: string) {
+  const text = `${ar} (${ref})\n${tr}`;
+  const link = url ? `<a href="${esc(url)}">${esc(ref)}</a>` : esc(ref);
   const html =
     `<div dir="rtl">` +
     `<p dir="rtl" lang="ar" style="direction:rtl;text-align:right;margin:0 0 6pt;font-family:${AR_FONT};font-size:18pt;line-height:1.8">` +
-    `${esc(ar)} <span lang="fa" style="font-family:${FA_FONT};font-size:12pt">${esc(ref)}</span></p>` +
+    `${esc(ar)} <span lang="fa" style="font-family:${FA_FONT};font-size:12pt">(${link})</span></p>` +
     `<p dir="rtl" lang="fa" style="direction:rtl;text-align:right;margin:0;font-family:${FA_FONT};font-size:13pt;line-height:1.7">${esc(tr)}</p>` +
     `</div>`;
   return { text, html };
@@ -74,8 +78,9 @@ document.addEventListener('click', async (e) => {
   const ar = clean(box?.querySelector('[data-ar]')?.textContent);
   const tr = clean(box?.querySelector('[data-tr]')?.textContent);
   const ref = b.dataset.ref ?? '';
+  const url = b.dataset.url ?? '';
   if (!ar || !tr) return;
-  const { text, html } = forms(ar, tr, ref);
+  const { text, html } = forms(ar, tr, ref, url);
   if (!(await write(text, html))) return;
   track('verse_copy', { ref });
   b.classList.add('is-copied');

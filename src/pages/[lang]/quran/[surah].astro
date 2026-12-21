@@ -31,7 +31,8 @@ const subtitle = locale === 'en' ? meta.en : locale === 'ro' ? meta.translit : u
 const showBasmala = meta.n !== 1 && meta.n !== 9;
 const title = `${s.quran.surah} ${localName(meta)}`;
 // The address a copied verse ends with, always in Persian like the translation.
-const verseRef = (a: number) => `(سورهٔ ${meta.fa}، آیهٔ ${num('fa', a)})`;
+const verseRef = (a: number) => `سورهٔ ${meta.fa}، آیهٔ ${num('fa', a)}`;
+const verseUrl = (a: number) => new URL(href('fa', `quran/${meta.n}/${a}`), Astro.site).toString();
 const localPost = (id: string) => (noteById.has(id) ? href('fa', `notes/${id}`) : undefined);
 
 // The verse rail: one equal slot per verse. Runs of translated verses are
@@ -240,6 +241,7 @@ const ticks = Array.from({ length: Math.floor((N - 1) / tickStep) }, (_, i) => (
                         type="button"
                         data-copy-verse
                         data-ref={verseRef(a)}
+                        data-url={verseUrl(a)}
                         data-label={s.quran.copyVerse}
                         data-done={s.quran.verseCopied}
                         title={s.quran.copyVerseHint}

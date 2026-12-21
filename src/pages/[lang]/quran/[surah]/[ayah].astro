@@ -42,7 +42,7 @@ const fromVerses = cited.filter((c) => c.kind === 'verse');
 const elsewhere = cited.filter((c) => c.kind !== 'verse');
 const ICON: Record<Citation['kind'], 'telegram' | 'file' | 'youtube' | 'quran'> = { note: 'telegram', article: 'file', video: 'youtube', verse: 'quran' };
 // The address a copied verse ends with; see scripts/copy-verse.
-const verseRef = `(سورهٔ ${meta.fa}، آیهٔ ${num('fa', ayah)})`;
+const verseRef = `سورهٔ ${meta.fa}، آیهٔ ${num('fa', ayah)}`;
 const url = new URL(href('fa', `quran/${meta.n}/${ayah}`), Astro.site).toString();
 ---
 
@@ -136,6 +136,7 @@ const url = new URL(href('fa', `quran/${meta.n}/${ayah}`), Astro.site).toString(
         type="button"
         data-copy-verse
         data-ref={verseRef}
+        data-url={url}
         data-label={s.quran.copyVerse}
         data-done={s.quran.verseCopied}
         title={s.quran.copyVerseHint}
