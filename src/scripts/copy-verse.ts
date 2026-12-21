@@ -13,22 +13,32 @@
 // The texts are read from the nearest [data-verse]: its [data-ar] and [data-tr].
 import { track } from '../lib/analytics';
 
-// Word takes only the first font of a list, and sets Arabic in its "complex
-// script" font (mso-bidi-*). So one font that ships with Word: Traditional
-// Arabic. The Persian translation keeps B Nazanin, Word's usual Persian face.
+// Word takes only the first font of a list, and keeps a font per "slot": the
+// Latin slot (mso-ascii, mso-hansi), the complex-script slot for Arabic and
+// Persian letters (mso-bidi) and the East Asian one. Neutral marks such as the
+// ornate brackets ﴿ ﴾ go in the Latin slot, which is the document's Calibri
+// unless set, and Calibri has no ornate brackets: Word draws plain ones. So
+// every run sets its font in all the slots, and the brackets are runs of their
+// own, marked Arabic and right-to-left (mso-bidi-language, w:rtl via dir).
+// The fonts ship with Word: Traditional Arabic, which has the ornate brackets,
+// and B Nazanin, Word's usual Persian face.
 const AR_FONT = "'Traditional Arabic'";
 const FA_FONT = "'B Nazanin'";
-const font = (f: string, pt: number) => `font-family:${f};mso-bidi-font-family:${f};font-size:${pt}pt;mso-bidi-font-size:${pt}pt`;
+const font = (f: string, pt: number) =>
+  [
+    `font-family:${f}`,
+    `mso-ascii-font-family:${f}`,
+    `mso-hansi-font-family:${f}`,
+    `mso-bidi-font-family:${f}`,
+    `mso-fareast-font-family:${f}`,
+    `font-size:${pt}pt`,
+    `mso-bidi-font-size:${pt}pt`,
+  ].join(';');
 const P = 'direction:rtl;unicode-bidi:embed;text-align:right;margin:0';
-const AR_STYLE = `${P} 0 6pt;${font(AR_FONT, 18)};line-height:1.8`;
-const FA_STYLE = `${P};${font(FA_FONT, 14)};line-height:1.7`;
+const AR_STYLE = `${P} 0 6pt;${font(AR_FONT, 18)};mso-bidi-language:AR-SA;line-height:1.8`;
+const FA_STYLE = `${P};${font(FA_FONT, 14)};mso-bidi-language:FA;line-height:1.7`;
 const REF_STYLE = font(AR_FONT, 14);
-// Traditional Arabic draws ﴿ ﴾ like plain brackets; Arabic Typesetting, which
-// also ships with Windows and Office, has the ornate ones (it runs small, so
-// a size up).
-const BRACKET_FONT = "'Arabic Typesetting'";
-const BRACKET_STYLE = font(BRACKET_FONT, 22);
-const bracket = (c: string) => `<span style="${BRACKET_STYLE}">${c}</span>`;
+const bracket = (c: string) => `<span dir="rtl" lang="ar-SA" style="${font(AR_FONT, 18)};mso-bidi-language:AR-SA">${c}</span>`;
 
 const esc = (s: string) => s.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]!);
 const clean = (s: string | null | undefined) => (s ?? '').replace(/\s+/g, ' ').trim();
@@ -90,8 +100,8 @@ function forms(arabic: string, tr: string, ref: string, url: string) {
   const text = `﴿${ar}﴾ (${ref})\n${tr}`;
   const html =
     `<div dir="rtl">` +
-    `<p dir="rtl" lang="ar-SA" style="${AR_STYLE}">${bracket('﴿')}${esc(ar)}${bracket('﴾')} <span style="${REF_STYLE}">(${link})</span></p>` +
-    `<p dir="rtl" lang="fa-IR" style="${FA_STYLE}">${esc(tr)}</p>` +
+    `<p dir="rtl" lang="ar-SA" style="${AR_STYLE}">${bracket('﴿')}<span dir="rtl" lang="ar-SA" style="${font(AR_FONT, 18)}">${esc(ar)}</span>${bracket('﴾')} <span dir="rtl" lang="ar-SA" style="${REF_STYLE}">(${link})</span></p>` +
+    `<p dir="rtl" lang="fa-IR" style="${FA_STYLE}"><span dir="rtl" lang="fa-IR" style="${font(FA_FONT, 14)}">${esc(tr)}</span></p>` +
     `</div>`;
   return { text, html };
 }
