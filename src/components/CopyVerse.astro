@@ -1,23 +1,37 @@
 ---
-// "Copy the verse with its translation", beside Share on a verse's page.
-// See scripts/copy-verse for what lands on the clipboard.
+// "Copy the verse with its translation": beside Share on a verse's page, and
+// as a small icon under the verse number on a surah's page.
+// See scripts/copy-verse for what lands on the clipboard. The verse's texts
+// are read from the nearest [data-verse]: its [data-ar] and [data-tr].
 import Icon from './Icon.astro';
 import { type Locale } from '../i18n/locales';
 import { t } from '../i18n/strings';
+import { surahs } from '../lib/data';
+import { num } from '../lib/format';
+import { href } from '../lib/paths';
 
 interface Props {
   locale: Locale;
-  /** The address, without brackets: الأنعام: ١٢ */
-  ref: string;
-  /** The verse's own page, absolute. */
-  url: string;
+  surah: number;
+  ayah: number;
+  /** Only the icon, for the surah page. */
+  icon?: boolean;
 }
-const { locale, ref, url } = Astro.props;
+const { locale, surah, ayah, icon = false } = Astro.props;
 const s = t(locale).quran;
+
+// The address the Arabic ends with, as in ﴿الأنعام: ١٢﴾: the surah's Arabic
+// name without its vowel marks, Arabic-Indic digits.
+const arName = surahs[surah - 1].ar
+  .replace(/\u0627\u0653/g, 'آ')
+  .replace(/[\u064B-\u065F\u0670\u06D6-\u06ED\u08F0-\u08F2]/g, '')
+  .replace(/ٱ/g, 'ا');
+const ref = `${arName}: ${num('ar', ayah)}`;
+const url = new URL(href('fa', `quran/${surah}/${ayah}`), Astro.site).toString();
 ---
 
 <button
-  class="cv"
+  class:list={['cv', { 'cv--icon': icon }]}
   type="button"
   data-copy-verse
   data-ref={ref}
@@ -25,10 +39,11 @@ const s = t(locale).quran;
   data-done={s.verseCopied}
   data-label={s.copyVerseHint}
   title={s.copyVerseHint}
+  aria-label={icon ? `${s.copyVerseHint} (${ref})` : undefined}
 >
   <Icon name="copy" class="cv__icon" />
   <Icon name="check" class="cv__done" />
-  <span class="cv__label">{s.copyVerseHint}</span>
+  {!icon && <span class="cv__label">{s.copyVerseHint}</span>}
 </button>
 
 <style>
@@ -46,7 +61,9 @@ const s = t(locale).quran;
     cursor: pointer;
     transition:
       border-color 0.15s,
-      color 0.15s;
+      color 0.15s,
+      background 0.15s,
+      opacity 0.15s;
   }
   .cv:hover,
   .cv:focus-visible,
@@ -65,5 +82,20 @@ const s = t(locale).quran;
   }
   .cv.is-copied :global(.cv__done) {
     display: block;
+  }
+  /* Just the icon: a quiet round button. */
+  .cv--icon {
+    display: inline-grid;
+    place-items: center;
+    inline-size: 1.75rem;
+    block-size: 1.75rem;
+    padding: 0;
+    border: 0;
+    color: var(--ink-3);
+  }
+  .cv--icon:hover,
+  .cv--icon:focus-visible,
+  .cv--icon.is-copied {
+    background: var(--accent-wash);
   }
 </style>

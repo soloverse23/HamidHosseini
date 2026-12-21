@@ -42,13 +42,6 @@ const cited = citationsOf(meta.n, ayah);
 const fromVerses = cited.filter((c) => c.kind === 'verse');
 const elsewhere = cited.filter((c) => c.kind !== 'verse');
 const ICON: Record<Citation['kind'], 'telegram' | 'file' | 'youtube' | 'quran'> = { note: 'telegram', article: 'file', video: 'youtube', verse: 'quran' };
-// The address a copied verse ends with, as in ﴿الأنعام: ١٢﴾: the surah's Arabic
-// name without its vowel marks, Arabic-Indic digits. See scripts/copy-verse.
-const arName = meta.ar
-  .replace(/\u0627\u0653/g, 'آ')
-  .replace(/[\u064B-\u065F\u0670\u06D6-\u06ED\u08F0-\u08F2]/g, '')
-  .replace(/ٱ/g, 'ا');
-const verseRef = `${arName}: ${num('ar', ayah)}`;
 const url = new URL(href('fa', `quran/${meta.n}/${ayah}`), Astro.site).toString();
 ---
 
@@ -111,7 +104,7 @@ const url = new URL(href('fa', `quran/${meta.n}/${ayah}`), Astro.site).toString(
       <div class="vcard__bar">
         <span class="vcard__n" lang="ar" translate="no" aria-hidden="true">۝{num('ar', ayah)}</span>
         <div class="vcard__actions">
-          <CopyVerse locale={locale} ref={verseRef} url={url} />
+          <CopyVerse locale={locale} surah={meta.n} ayah={ayah} />
           <button class="share" type="button" data-url={url} data-title={title} data-copied={s.quran.copied}>
             <Icon name="external" /> <span>{s.quran.share}</span>
           </button>

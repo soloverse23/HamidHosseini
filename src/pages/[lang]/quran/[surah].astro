@@ -1,5 +1,6 @@
 ---
 import '@fontsource/amiri-quran/400.css';
+import CopyVerse from '../../../components/CopyVerse.astro';
 import Icon from '../../../components/Icon.astro';
 import Tabyin from '../../../components/Tabyin.astro';
 import { LOCALES, LOCALE_META, type Locale } from '../../../i18n/locales';
@@ -191,7 +192,7 @@ const ticks = Array.from({ length: Math.floor((N - 1) / tickStep) }, (_, i) => (
           const tabyin = v?.tabyin?.length ? v.tabyin : undefined;
           const tabyinTitle = tabyin && 'h' in tabyin[0] ? tabyin[0].h : undefined;
           return (
-            <li id={`a${a}`} class:list={['ayah', { 'ayah--none': !v }]} data-a={a}>
+            <li id={`a${a}`} class:list={['ayah', { 'ayah--none': !v }]} data-a={a} data-verse>
               <div class="ayah__side">
                 <a
                   class="ayah__n"
@@ -202,11 +203,12 @@ const ticks = Array.from({ length: Math.floor((N - 1) / tickStep) }, (_, i) => (
                 >
                   ۝{num('ar', a)}
                 </a>
+                {v && <CopyVerse locale={locale} surah={meta.n} ayah={a} icon />}
               </div>
-              <p class="quran-ar ayah__ar" lang="ar" translate="no">{text}</p>
+              <p class="quran-ar ayah__ar" lang="ar" translate="no" data-ar>{text}</p>
               {v ? (
                 <div class="ayah__body">
-                  <p class="ayah__text" lang="fa" dir="rtl" translate="no">{v.text}</p>
+                  <p class="ayah__text" lang="fa" dir="rtl" translate="no" data-tr>{v.text}</p>
                   {(hasNotes || tabyin) && (
                     <div class="ayah__foot">
                       {hasNotes && (
@@ -279,6 +281,8 @@ const ticks = Array.from({ length: Math.floor((N - 1) / tickStep) }, (_, i) => (
 </Base>
 
 <script>
+  import '../../../scripts/copy-verse';
+
   const nav = document.querySelector<HTMLElement>('.qnav');
   const band = document.querySelector<HTMLElement>('.qband');
   const list = document.querySelector<HTMLOListElement>('.ayahs');
@@ -1123,6 +1127,20 @@ const ticks = Array.from({ length: Math.floor((N - 1) / tickStep) }, (_, i) => (
     line-height: 2.05;
     color: var(--ink);
     text-wrap: pretty;
+  }
+  /* The copy button under the number stays quiet until the verse is pointed at. */
+  .ayah__side :global(.cv) {
+    opacity: 0.4;
+  }
+  .ayah:hover .ayah__side :global(.cv),
+  .ayah__side :global(.cv:focus-visible),
+  .ayah__side :global(.cv.is-copied) {
+    opacity: 1;
+  }
+  @media (hover: none) {
+    .ayah__side :global(.cv) {
+      opacity: 0.7;
+    }
   }
   .ayah--none .ayah__ar {
     color: var(--ink-2);
