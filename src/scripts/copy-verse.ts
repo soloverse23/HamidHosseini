@@ -23,6 +23,12 @@ const P = 'direction:rtl;unicode-bidi:embed;text-align:right;margin:0';
 const AR_STYLE = `${P} 0 6pt;${font(AR_FONT, 18)};line-height:1.8`;
 const FA_STYLE = `${P};${font(FA_FONT, 14)};line-height:1.7`;
 const REF_STYLE = font(AR_FONT, 14);
+// Traditional Arabic draws ﴿ ﴾ like plain brackets; Arabic Typesetting, which
+// also ships with Windows and Office, has the ornate ones (it runs small, so
+// a size up).
+const BRACKET_FONT = "'Arabic Typesetting'";
+const BRACKET_STYLE = font(BRACKET_FONT, 22);
+const bracket = (c: string) => `<span style="${BRACKET_STYLE}">${c}</span>`;
 
 const esc = (s: string) => s.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]!);
 const clean = (s: string | null | undefined) => (s ?? '').replace(/\s+/g, ' ').trim();
@@ -84,7 +90,7 @@ function forms(arabic: string, tr: string, ref: string, url: string) {
   const text = `﴿${ar}﴾ (${ref})\n${tr}`;
   const html =
     `<div dir="rtl">` +
-    `<p dir="rtl" lang="ar-SA" style="${AR_STYLE}">﴿${esc(ar)}﴾ <span style="${REF_STYLE}">(${link})</span></p>` +
+    `<p dir="rtl" lang="ar-SA" style="${AR_STYLE}">${bracket('﴿')}${esc(ar)}${bracket('﴾')} <span style="${REF_STYLE}">(${link})</span></p>` +
     `<p dir="rtl" lang="fa-IR" style="${FA_STYLE}">${esc(tr)}</p>` +
     `</div>`;
   return { text, html };
