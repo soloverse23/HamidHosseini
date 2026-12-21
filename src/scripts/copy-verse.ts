@@ -36,12 +36,43 @@ const PLAIN: Record<string, string> = {
   '\u08F0': '\u064B', // open fathatan → ً
   '\u08F1': '\u064C', // open dammatan → ٌ
   '\u08F2': '\u064D', // open kasratan → ٍ
-  '\u06E4': '\u0653', // small high madda → ٓ
   '\u0671': '\u0627', // ٱ alef wasla → ا
 };
+// A hamza the Hafs text writes on a tatweel (ـٔ) gets the seat ordinary
+// spelling gives it, by its own vowel and the one before it:
+//   ئ after i or y, or with i:  سَيِّـَٔاتِ → سَيِّئَاتِ · شَيۡـًٔا → شَيْئًا · خَٰسِـِٔينَ → خَٰسِئِينَ
+//   آ for a long a:             بِـَٔايَٰتِ → بِآيَٰتِ · ٱلۡـَٰٔنَ → الْآنَ · مَـَٔابِ → مَآبِ
+//   أ with a, or silent after a: تَسۡـَٔلُواْ → تَسْأَلُواْ · خَطَـࣰٔا → خَطَأً · يَسۡتَـٔۡذِنُ → يَسْتَأْذِنُ
+//   ؤ silent after u, else ئ:   يَـُٔودُهُۥ → يَئُودُهُ
+// After a one-letter prefix (بِ لِ فَ وَ) the hamza opens the word, as in بِآيَٰتِ.
+const HAMZA = /([\u0621-\u064A])([\u064B-\u0653\u0670]*)\u0640([\u064B-\u0652\u0670]*)\u0654([\u064B-\u0652\u0670]*)(\u0627)?/g;
+const has = (s: string, c: string) => s.includes(c);
+function seat(m: string, prev: string, before: string, m1: string, m2: string, alef: string | undefined, at: number, all: string) {
+  const marks = m1 + m2;
+  const head = prev + before;
+  const word = all.slice(all.lastIndexOf(' ', at) + 1, at) + prev;
+  const opens = /^[وف]?[بلفوك]$/.test(word.replace(/[\u064B-\u0670]/g, ''));
+  const i = !opens && (has(before, '\u0650') || (prev === '\u064A' && !has(before, '\u064E') && !has(before, '\u0670')) || has(marks, '\u0650'));
+  if (i) return head + '\u0626' + marks + (alef ?? '');
+  if (has(marks, '\u0670') || (alef && !has(marks, '\u064B'))) return head + '\u0622' + marks.replace(/[\u064E\u0670]/g, '');
+  if (has(marks, '\u064E') || has(marks, '\u064B')) return head + '\u0623' + marks; // a trailing alef after -an is dropped: خَطَأً
+  if (has(marks, '\u0652')) return head + (has(before, '\u064F') ? '\u0624' : '\u0623') + marks;
+  return head + '\u0626' + marks + (alef ?? '');
+}
 const plainArabic = (s: string) =>
   s
-    .replace(/[\u06E1\u08F0-\u08F2\u06E4\u0671]/g, (c) => PLAIN[c])
+    .replace(/[\u06E1\u08F0-\u08F2\u0671]/g, (c) => PLAIN[c])
+    // Word's fonts cannot draw a separate madda (ٓ) or hamza (ٔ ٕ) over a letter:
+    // alef + madda is the one letter آ, a hamza on a tatweel takes a seat, and
+    // the madda over any other letter (a sign of prolongation, like the waqf
+    // marks) is dropped.
+    .replace(/\u0627([\u064B-\u0652]*)[\u0653\u06E4]/g, '\u0622$1')
+    .replace(HAMZA, seat)
+    .replace(/\u064A([\u064B-\u0652]*)[\u0654\u0655]/g, '\u0626$1') // تِلۡقَآيِٕ → تِلْقَآئِ
+    .replace(/[\u0653\u06E4\u0654\u0655]/g, '')
+    // a small waw or yeh with its own vowel is a full letter: ءَاتَىٰنِۦَ → ءَاتَىٰنِيَ
+    .replace(/\u06E5(?=[\u064B-\u0652])/g, '\u0648')
+    .replace(/\u06E6(?=[\u064B-\u0652])/g, '\u064A')
     // waqf marks ۖ ۗ ۘ ۙ ۚ ۛ ۜ, ۞ ۩, and the small letters and signs (ۢ ۣ ۥ ۦ ۧ ۨ ۬ ۭ ۠ ٜ)
     .replace(/[\u06D6-\u06DE\u06DF\u06E0\u06E2\u06E3\u06E5-\u06ED\u065C]/g, '')
     .replace(/\s+/g, ' ')
