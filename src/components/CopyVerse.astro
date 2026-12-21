@@ -1,73 +1,63 @@
 ---
-// A small icon button that copies a verse; see scripts/copy-verse.
-//   all: the Arabic with its address, the translation below (on the verse page, by Share)
-//   ar:  the Arabic with its address (at the end of the Arabic)
-//   tr:  the translation with its address (at the end of the translation)
+// "Copy the verse with its translation", beside Share on a verse's page.
+// See scripts/copy-verse for what lands on the clipboard.
 import Icon from './Icon.astro';
 import { type Locale } from '../i18n/locales';
 import { t } from '../i18n/strings';
 
 interface Props {
-  mode: 'all' | 'ar' | 'tr';
   locale: Locale;
-  /** The address, without brackets: سورهٔ X، آیهٔ N */
+  /** The address, without brackets: الأنعام: ١٢ */
   ref: string;
   /** The verse's own page, absolute. */
   url: string;
-  /** Show the label as text, as a pill like Share. */
-  text?: boolean;
-  class?: string;
 }
-const { mode, locale, ref, url, text = false, class: cls } = Astro.props;
+const { locale, ref, url } = Astro.props;
 const s = t(locale).quran;
-const label = mode === 'ar' ? s.copyArabic : mode === 'tr' ? s.copyTranslation : s.copyVerseHint;
 ---
 
 <button
-  class:list={['cv', `cv--${mode}`, { 'cv--text': text }, cls]}
+  class="cv"
   type="button"
-  data-copy-verse={mode}
+  data-copy-verse
   data-ref={ref}
   data-url={url}
   data-done={s.verseCopied}
-  data-label={label}
-  title={label}
-  aria-label={`${label} (${ref})`}
+  data-label={s.copyVerseHint}
+  title={s.copyVerseHint}
 >
   <Icon name="copy" class="cv__icon" />
   <Icon name="check" class="cv__done" />
-  {text && <span class="cv__label">{label}</span>}
+  <span class="cv__label">{s.copyVerseHint}</span>
 </button>
 
 <style>
   .cv {
-    display: inline-grid;
-    place-items: center;
-    inline-size: 1.75rem;
-    block-size: 1.75rem;
-    padding: 0;
-    border: 0;
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-2);
+    padding: 0.25rem 0.75rem;
+    border: 1px solid var(--rule);
     border-radius: 999px;
     background: none;
-    color: var(--ink-3);
-    vertical-align: middle;
+    color: var(--ink-2);
+    font: inherit;
+    font-size: var(--step--1);
     cursor: pointer;
-    opacity: 0.55;
     transition:
-      opacity 0.15s,
-      color 0.15s,
-      background 0.15s;
+      border-color 0.15s,
+      color 0.15s;
   }
   .cv:hover,
   .cv:focus-visible,
   .cv.is-copied {
-    opacity: 1;
+    border-color: var(--accent);
     color: var(--accent);
-    background: var(--accent-wash);
   }
   .cv :global(svg) {
-    inline-size: 1rem;
-    block-size: 1rem;
+    inline-size: 0.95rem;
+    block-size: 0.95rem;
+    flex: none;
   }
   .cv :global(.cv__done),
   .cv.is-copied :global(.cv__icon) {
@@ -75,35 +65,5 @@ const label = mode === 'ar' ? s.copyArabic : mode === 'tr' ? s.copyTranslation :
   }
   .cv.is-copied :global(.cv__done) {
     display: block;
-  }
-  /* With its label: a pill like the Share button beside it. */
-  .cv--text {
-    display: inline-flex;
-    gap: var(--space-2);
-    inline-size: auto;
-    block-size: auto;
-    padding: 0.25rem 0.75rem;
-    border: 1px solid var(--rule);
-    color: var(--ink-2);
-    font: inherit;
-    font-size: var(--step--1);
-    opacity: 1;
-  }
-  .cv--text:hover,
-  .cv--text:focus-visible,
-  .cv--text.is-copied {
-    border-color: var(--accent);
-    background: none;
-  }
-  .cv--text :global(svg) {
-    inline-size: 0.95rem;
-    block-size: 0.95rem;
-  }
-  /* Inline at the end of a line of text: a little air before it. */
-  .cv--ar,
-  .cv--tr {
-    margin-inline-start: 0.35em;
-    font-size: 1rem;
-    line-height: 1;
   }
 </style>

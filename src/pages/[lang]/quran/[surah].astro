@@ -1,6 +1,5 @@
 ---
 import '@fontsource/amiri-quran/400.css';
-import CopyVerse from '../../../components/CopyVerse.astro';
 import Icon from '../../../components/Icon.astro';
 import Tabyin from '../../../components/Tabyin.astro';
 import { LOCALES, LOCALE_META, type Locale } from '../../../i18n/locales';
@@ -31,9 +30,6 @@ const localName = (m: typeof meta) => (locale === 'fa' || locale === 'ur' ? m.fa
 const subtitle = locale === 'en' ? meta.en : locale === 'ro' ? meta.translit : undefined;
 const showBasmala = meta.n !== 1 && meta.n !== 9;
 const title = `${s.quran.surah} ${localName(meta)}`;
-// The address a copied verse ends with, always in Persian like the translation.
-const verseRef = (a: number) => `سورهٔ ${meta.fa}، آیهٔ ${num('fa', a)}`;
-const verseUrl = (a: number) => new URL(href('fa', `quran/${meta.n}/${a}`), Astro.site).toString();
 const localPost = (id: string) => (noteById.has(id) ? href('fa', `notes/${id}`) : undefined);
 
 // The verse rail: one equal slot per verse. Runs of translated verses are
@@ -195,7 +191,7 @@ const ticks = Array.from({ length: Math.floor((N - 1) / tickStep) }, (_, i) => (
           const tabyin = v?.tabyin?.length ? v.tabyin : undefined;
           const tabyinTitle = tabyin && 'h' in tabyin[0] ? tabyin[0].h : undefined;
           return (
-            <li id={`a${a}`} class:list={['ayah', { 'ayah--none': !v }]} data-a={a} data-verse>
+            <li id={`a${a}`} class:list={['ayah', { 'ayah--none': !v }]} data-a={a}>
               <div class="ayah__side">
                 <a
                   class="ayah__n"
@@ -207,16 +203,10 @@ const ticks = Array.from({ length: Math.floor((N - 1) / tickStep) }, (_, i) => (
                   ۝{num('ar', a)}
                 </a>
               </div>
-              <p class="quran-ar ayah__ar" lang="ar" translate="no">
-                <span data-ar>{text}</span>
-                {v && <CopyVerse mode="ar" locale={locale} ref={verseRef(a)} url={verseUrl(a)} />}
-              </p>
+              <p class="quran-ar ayah__ar" lang="ar" translate="no">{text}</p>
               {v ? (
                 <div class="ayah__body">
-                  <p class="ayah__text" lang="fa" dir="rtl" translate="no">
-                    <span data-tr>{v.text}</span>
-                    <CopyVerse mode="tr" locale={locale} ref={verseRef(a)} url={verseUrl(a)} />
-                  </p>
+                  <p class="ayah__text" lang="fa" dir="rtl" translate="no">{v.text}</p>
                   {(hasNotes || tabyin) && (
                     <div class="ayah__foot">
                       {hasNotes && (
@@ -289,8 +279,6 @@ const ticks = Array.from({ length: Math.floor((N - 1) / tickStep) }, (_, i) => (
 </Base>
 
 <script>
-  import '../../../scripts/copy-verse';
-
   const nav = document.querySelector<HTMLElement>('.qnav');
   const band = document.querySelector<HTMLElement>('.qband');
   const list = document.querySelector<HTMLOListElement>('.ayahs');
@@ -1135,24 +1123,6 @@ const ticks = Array.from({ length: Math.floor((N - 1) / tickStep) }, (_, i) => (
     line-height: 2.05;
     color: var(--ink);
     text-wrap: pretty;
-  }
-  /* Copy buttons stay quiet until the verse is pointed at. */
-  .ayah :global(.cv) {
-    opacity: 0.3;
-  }
-  .ayah:hover :global(.cv),
-  .ayah:focus-within :global(.cv) {
-    opacity: 0.65;
-  }
-  .ayah :global(.cv:hover),
-  .ayah :global(.cv:focus-visible),
-  .ayah :global(.cv.is-copied) {
-    opacity: 1;
-  }
-  @media (hover: none) {
-    .ayah :global(.cv) {
-      opacity: 0.6;
-    }
   }
   .ayah--none .ayah__ar {
     color: var(--ink-2);
