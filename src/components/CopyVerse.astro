@@ -1,6 +1,6 @@
 ---
 // A small icon button that copies a verse; see scripts/copy-verse.
-//   all: the Arabic with its address, the translation below (by the verse number)
+//   all: the Arabic with its address, the translation below (on the verse page, by Share)
 //   ar:  the Arabic with its address (at the end of the Arabic)
 //   tr:  the translation with its address (at the end of the translation)
 import Icon from './Icon.astro';
@@ -14,25 +14,29 @@ interface Props {
   ref: string;
   /** The verse's own page, absolute. */
   url: string;
+  /** Show the label as text, as a pill like Share. */
+  text?: boolean;
   class?: string;
 }
-const { mode, locale, ref, url, class: cls } = Astro.props;
+const { mode, locale, ref, url, text = false, class: cls } = Astro.props;
 const s = t(locale).quran;
 const label = mode === 'ar' ? s.copyArabic : mode === 'tr' ? s.copyTranslation : s.copyVerseHint;
 ---
 
 <button
-  class:list={['cv', `cv--${mode}`, cls]}
+  class:list={['cv', `cv--${mode}`, { 'cv--text': text }, cls]}
   type="button"
   data-copy-verse={mode}
   data-ref={ref}
   data-url={url}
   data-done={s.verseCopied}
+  data-label={label}
   title={label}
   aria-label={`${label} (${ref})`}
 >
   <Icon name="copy" class="cv__icon" />
   <Icon name="check" class="cv__done" />
+  {text && <span class="cv__label">{label}</span>}
 </button>
 
 <style>
@@ -71,6 +75,29 @@ const label = mode === 'ar' ? s.copyArabic : mode === 'tr' ? s.copyTranslation :
   }
   .cv.is-copied :global(.cv__done) {
     display: block;
+  }
+  /* With its label: a pill like the Share button beside it. */
+  .cv--text {
+    display: inline-flex;
+    gap: var(--space-2);
+    inline-size: auto;
+    block-size: auto;
+    padding: 0.25rem 0.75rem;
+    border: 1px solid var(--rule);
+    color: var(--ink-2);
+    font: inherit;
+    font-size: var(--step--1);
+    opacity: 1;
+  }
+  .cv--text:hover,
+  .cv--text:focus-visible,
+  .cv--text.is-copied {
+    border-color: var(--accent);
+    background: none;
+  }
+  .cv--text :global(svg) {
+    inline-size: 0.95rem;
+    block-size: 0.95rem;
   }
   /* Inline at the end of a line of text: a little air before it. */
   .cv--ar,

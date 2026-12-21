@@ -105,10 +105,12 @@ const url = new URL(href('fa', `quran/${meta.n}/${ayah}`), Astro.site).toString(
     <section class="card vcard" aria-label={title}>
       <div class="vcard__bar">
         <span class="vcard__n" lang="ar" translate="no" aria-hidden="true">۝{num('ar', ayah)}</span>
-        <CopyVerse mode="all" locale={locale} ref={verseRef} url={url} />
-        <button class="share" type="button" data-url={url} data-title={title} data-copied={s.quran.copied}>
-          <Icon name="external" /> <span>{s.quran.share}</span>
-        </button>
+        <div class="vcard__actions">
+          <CopyVerse mode="all" locale={locale} ref={verseRef} url={url} text />
+          <button class="share" type="button" data-url={url} data-title={title} data-copied={s.quran.copied}>
+            <Icon name="external" /> <span>{s.quran.share}</span>
+          </button>
+        </div>
       </div>
       <p class="vcard__ar quran-ar" lang="ar" dir="rtl" translate="no">
         <span data-ar>{ar}</span>
@@ -309,11 +311,16 @@ const url = new URL(href('fa', `quran/${meta.n}/${ayah}`), Astro.site).toString(
     line-height: 1.2;
     color: var(--accent);
   }
+  .vcard__actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-2);
+    margin-inline-start: auto;
+  }
   .share {
     display: inline-flex;
     align-items: center;
     gap: var(--space-2);
-    margin-inline-start: auto;
     padding: 0.25rem 0.75rem;
     border: 1px solid var(--rule);
     border-radius: 999px;

@@ -1,7 +1,7 @@
 // "Copy verse": puts a verse on the clipboard ready to paste into Word, Google
 // Docs, a message or a note. Three buttons (components/CopyVerse):
 //
-//   all — by the verse number: the Arabic with its address, the translation below
+//   all — on the verse page, by Share: the Arabic with its address, the translation below
 //     بِسْمِ ٱللَّهِ ... (سورهٔ فاتحه، آیهٔ ۱)
 //     به نام خدا ...
 //   ar — at the end of the Arabic: the Arabic with its address
@@ -100,10 +100,15 @@ document.addEventListener('click', async (e) => {
   if (!(await write(text, html))) return;
   track('verse_copy', { ref, mode });
   b.classList.add('is-copied');
+  const label = b.querySelector<HTMLElement>('.cv__label');
+  if (label && b.dataset.done) label.textContent = b.dataset.done;
   if (b.dataset.done) announce(b.dataset.done);
   clearTimeout(timers.get(b));
   timers.set(
     b,
-    window.setTimeout(() => b.classList.remove('is-copied'), 1800),
+    window.setTimeout(() => {
+      b.classList.remove('is-copied');
+      if (label && b.dataset.label) label.textContent = b.dataset.label;
+    }, 1800),
   );
 });

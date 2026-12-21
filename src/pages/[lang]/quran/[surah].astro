@@ -206,7 +206,6 @@ const ticks = Array.from({ length: Math.floor((N - 1) / tickStep) }, (_, i) => (
                 >
                   ۝{num('ar', a)}
                 </a>
-                {v && <CopyVerse mode="all" locale={locale} ref={verseRef(a)} url={verseUrl(a)} />}
               </div>
               <p class="quran-ar ayah__ar" lang="ar" translate="no">
                 <span data-ar>{text}</span>
