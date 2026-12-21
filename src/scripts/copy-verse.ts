@@ -13,32 +13,33 @@
 // The texts are read from the nearest [data-verse]: its [data-ar] and [data-tr].
 import { track } from '../lib/analytics';
 
-// Word takes only the first font of a list, and keeps a font per "slot": the
-// Latin slot (mso-ascii, mso-hansi), the complex-script slot for Arabic and
-// Persian letters (mso-bidi) and the East Asian one. Neutral marks such as the
-// ornate brackets ﴿ ﴾ go in the Latin slot, which is the document's Calibri
-// unless set, and Calibri has no ornate brackets: Word draws plain ones. So
-// every run sets its font in all the slots, and the brackets are runs of their
-// own, marked Arabic and right-to-left (mso-bidi-language, w:rtl via dir).
-// The fonts ship with Word: Traditional Arabic, which has the ornate brackets,
-// and B Nazanin, Word's usual Persian face.
-const AR_FONT = "'Traditional Arabic'";
-const FA_FONT = "'B Nazanin'";
-const font = (f: string, pt: number) =>
+// Word reads the HTML on the clipboard much as it reads its own: it takes the
+// first font of a list, and keeps a font per "slot", the Latin one (ascii,
+// hansi), the complex-script one for Arabic and Persian letters (bidi) and the
+// East Asian one. Neutral marks such as the ornate brackets ﴿ ﴾ go in the Latin
+// slot, which is the document's Calibri unless set; Calibri has no ornate
+// brackets, so Word drew plain ones. Each run therefore names its font in all
+// the slots, written the way Word writes them itself: style='…' with the font
+// name in double quotes. The fonts ship with Word: Traditional Arabic, which
+// has the ornate brackets, and B Nazanin, Word's usual Persian face.
+const AR_FONT = 'Traditional Arabic';
+const FA_FONT = 'B Nazanin';
+const runStyle = (f: string, pt: number, lang: string) =>
   [
-    `font-family:${f}`,
-    `mso-ascii-font-family:${f}`,
-    `mso-hansi-font-family:${f}`,
-    `mso-bidi-font-family:${f}`,
-    `mso-fareast-font-family:${f}`,
-    `font-size:${pt}pt`,
-    `mso-bidi-font-size:${pt}pt`,
+    `font-size:${pt}.0pt`,
+    `font-family:"${f}",serif`,
+    `mso-ascii-font-family:"${f}"`,
+    `mso-hansi-font-family:"${f}"`,
+    `mso-bidi-font-family:"${f}"`,
+    `mso-fareast-font-family:"${f}"`,
+    `mso-bidi-font-size:${pt}.0pt`,
+    `mso-bidi-language:${lang}`,
   ].join(';');
-const P = 'direction:rtl;unicode-bidi:embed;text-align:right;margin:0';
-const AR_STYLE = `${P} 0 6pt;${font(AR_FONT, 18)};mso-bidi-language:AR-SA;line-height:1.8`;
-const FA_STYLE = `${P};${font(FA_FONT, 14)};mso-bidi-language:FA;line-height:1.7`;
-const REF_STYLE = font(AR_FONT, 14);
-const bracket = (c: string) => `<span dir="rtl" lang="ar-SA" style="${font(AR_FONT, 18)};mso-bidi-language:AR-SA">${c}</span>`;
+/** A run of right-to-left text, as Word marks one. */
+const run = (body: string, f: string, pt: number, lang: string) =>
+  `<span lang=${lang} dir=RTL style='${runStyle(f, pt, lang)}'>${body}</span>`;
+const para = (body: string, after: number) =>
+  `<p class=MsoNormal dir=RTL style='margin:0;margin-bottom:${after}.0pt;text-align:right;direction:rtl;unicode-bidi:embed;line-height:150%'>${body}</p>`;
 
 const esc = (s: string) => s.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]!);
 const clean = (s: string | null | undefined) => (s ?? '').replace(/\s+/g, ' ').trim();
@@ -96,17 +97,34 @@ const plainArabic = (s: string) =>
 
 function forms(arabic: string, tr: string, ref: string, url: string) {
   const ar = plainArabic(arabic);
-  const link = url ? `<a href="${esc(url)}">${esc(ref)}</a>` : esc(ref);
   const text = `﴿${ar}﴾ (${ref})\n${tr}`;
+  const address = run(`(${url ? `<a href="${esc(url)}">${esc(ref)}</a>` : esc(ref)})`, AR_FONT, 14, 'AR-SA');
   const html =
-    `<div dir="rtl">` +
-    `<p dir="rtl" lang="ar-SA" style="${AR_STYLE}">${bracket('﴿')}<span dir="rtl" lang="ar-SA" style="${font(AR_FONT, 18)}">${esc(ar)}</span>${bracket('﴾')} <span dir="rtl" lang="ar-SA" style="${REF_STYLE}">(${link})</span></p>` +
-    `<p dir="rtl" lang="fa-IR" style="${FA_STYLE}"><span dir="rtl" lang="fa-IR" style="${font(FA_FONT, 14)}">${esc(tr)}</span></p>` +
-    `</div>`;
+    para(run(`﴿${esc(ar)}﴾`, AR_FONT, 18, 'AR-SA') + run(' ', AR_FONT, 18, 'AR-SA') + address, 6) +
+    para(run(esc(tr), FA_FONT, 14, 'FA'), 0);
   return { text, html };
 }
 
+// The copy event comes first: what it sets goes on the clipboard exactly as
+// written. The async clipboard API is the fallback; some browsers rewrite the
+// HTML given to it and drop the properties only Word reads (mso-…).
 async function write(text: string, html: string) {
+  let ok = false;
+  const onCopy = (e: ClipboardEvent) => {
+    if (!e.clipboardData) return;
+    e.clipboardData.setData('text/plain', text);
+    e.clipboardData.setData('text/html', html);
+    e.preventDefault();
+    ok = true;
+  };
+  document.addEventListener('copy', onCopy, { once: true });
+  try {
+    ok = document.execCommand('copy') && ok;
+  } catch {
+    ok = false;
+  }
+  document.removeEventListener('copy', onCopy);
+  if (ok) return true;
   if (navigator.clipboard && 'ClipboardItem' in window) {
     try {
       await navigator.clipboard.write([
@@ -118,20 +136,6 @@ async function write(text: string, html: string) {
       return true;
     } catch {}
   }
-  // Older browsers: a copy event lets us set both forms too.
-  let ok = false;
-  const onCopy = (e: ClipboardEvent) => {
-    e.clipboardData?.setData('text/plain', text);
-    e.clipboardData?.setData('text/html', html);
-    e.preventDefault();
-    ok = true;
-  };
-  document.addEventListener('copy', onCopy, { once: true });
-  try {
-    document.execCommand('copy');
-  } catch {}
-  document.removeEventListener('copy', onCopy);
-  if (ok) return true;
   try {
     await navigator.clipboard.writeText(text);
     return true;
