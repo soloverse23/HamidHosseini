@@ -8,7 +8,7 @@ export function GET({ site }: APIContext) {
   const out = [
     '# Reasoned Persian translation of the Quran, by Seyyed Hamid Hosseini (ترجمه مستدل قرآن)',
     '',
-    `> ${totalTranslated} of 6,236 verses translated so far, each with notes explaining the choice of words. Translator: Seyyed Hamid Hosseini (${o}/fa/about/). Arabic text: Tanzil Project (Uthmani). Cite each verse by its page URL.`,
+    `> ${totalTranslated} of 6,236 verses translated so far, each with notes explaining the choice of words. Translator: Seyyed Hamid Hosseini (${o}/fa/about/). Arabic text: King Fahd Glorious Quran Printing Complex (KFGQPC Hafs v30). Cite each verse by its page URL.`,
     '',
   ];
   for (const m of surahs) {

@@ -257,7 +257,7 @@ export const surahMeta = (n: number) => SURAHS[n - 1];
 /* ---------- Highlighting ---------- */
 
 const WORD = /[\p{L}\p{N}]/u;
-const MARK = /[ؐ-ًؚ-ٰٟۖ-ۭـ‌‍]/;
+const MARK = /[ؐ-ًؚ-ٰٟۖ-ۭ࣓-ࣿـ‌‍]/;
 
 /** Ranges in `text` (original characters) where a word starts with a query term. */
 function ranges(text: string, terms: string[]): [number, number][] {

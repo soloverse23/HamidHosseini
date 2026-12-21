@@ -52,7 +52,7 @@ const read = async (p: string) => JSON.parse(await readFile(join(ROOT, p), 'utf8
 /** Letters-only Arabic for fuzzy comparison between spelling conventions. */
 export function skeleton(s: string) {
   return s
-    .replace(/[ً-ٰٟۖ-ۭـؐ-ؚ]/g, '')
+    .replace(/[ً-ٰٟۖ-ۭ࣓-ࣿـؐ-ؚ]/g, '')
     .replace(/[ٱأإآءؤئاىی]/g, '')
     .replace(/ي/g, '')
     .replace(/ك/g, 'ک')

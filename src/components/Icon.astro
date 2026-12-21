@@ -29,7 +29,8 @@ interface Props {
     | 'close'
     | 'quote'
     | 'globe'
-    | 'check';
+    | 'check'
+    | 'copy';
   class?: string;
   label?: string;
 }
@@ -156,6 +157,7 @@ const a11y = label ? { role: 'img' as const, 'aria-label': label } : { 'aria-hid
     )
   }
   {name === 'check' && <path d="m5 12.5 4.5 4.5L19 7.5" />}
+  {name === 'copy' && <path d="M9 9.5A1.5 1.5 0 0 1 10.5 8h8A1.5 1.5 0 0 1 20 9.5v9a1.5 1.5 0 0 1-1.5 1.5h-8A1.5 1.5 0 0 1 9 18.5zM15 8V5.5A1.5 1.5 0 0 0 13.5 4h-8A1.5 1.5 0 0 0 4 5.5v9A1.5 1.5 0 0 0 5.5 16H9" />}
   {name === 'menu' && <path d="M4 7h16M4 12h16M4 17h10" />}
   {name === 'close' && <path d="M6 6l12 12M18 6 6 18" />}
   {/* Quotation marks, solid, so they read as marks and not as figures */}

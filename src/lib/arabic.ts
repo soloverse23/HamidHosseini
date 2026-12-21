@@ -6,7 +6,7 @@
 // brings both to one letters-only spelling: no marks, one alif, ي, ك, ه for
 // tā' marbūṭa, hamza seats folded, and the dagger alif written out.
 
-const MARKS = /[ؐ-ًؚ-ٟۖ-ۭـ‌‍‏‎]/g;
+const MARKS = /[ؐ-ًؚ-ٟۖ-ۭ࣓-ࣿـ‌‍‏‎]/g;
 
 export function norm(s: string): string {
   return s

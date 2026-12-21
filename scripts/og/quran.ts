@@ -1,7 +1,7 @@
 // Open Graph cards (1200×630) for the Quran pages: the section, each surah,
 // each translated verse, the glossary and each root. Rendered in Chromium
-// with the site's own fonts, because the Arabic needs real shaping (Amiri
-// Quran's marks and ligatures), which SVG-only renderers get wrong.
+// with the site's own fonts, because the Arabic needs real shaping (the KFGQPC
+// Hafs font's marks and ligatures), which SVG-only renderers get wrong.
 //
 //   npx tsx scripts/og/quran.ts            # render what changed
 //   npx tsx scripts/og/quran.ts --force    # render everything
@@ -74,7 +74,7 @@ function verseCard(surah: number, ayah: number) {
     'verse',
     `${head(`${star('medal', fa(ayah))}<span>${s.quran.surah} ${esc(m.fa)}</span>`)}
     <section class="body fit">
-      <p class="ar" lang="ar">${esc(arabic[surah][ayah - 1])} <span class="end">﴿${num('ar', ayah)}﴾</span></p>
+      <p class="ar" lang="ar">${esc(arabic[surah][ayah - 1])} <span class="end">۝${num('ar', ayah)}</span></p>
       <span class="rule"></span>
       <p class="tr">${esc(v.text)}</p>
     </section>
@@ -156,14 +156,17 @@ function rootCard(e: (typeof ROOTS)[number]) {
 
 /* ---------- Page ---------- */
 
+const HAFS = '/src/assets/fonts/kfgqpc-hafs-v30.ttf';
+
 const CSS = `
+@font-face { font-family: 'KFGQPC Hafs'; src: url('${HAFS}') format('truetype'); }
 :root {
   --paper: #f7f3ec; --paper-2: #efe9de; --paper-3: #e6dfd1;
   --ink: #1d1a15; --ink-2: #4b463d; --ink-3: #6f695d;
   --rule: #d8cfbf; --accent: #1d4f91; --accent-wash: #e3e9f1;
   --naskh: 'Noto Naskh Arabic Variable', serif;
   --sans: 'Vazirmatn Variable', sans-serif;
-  --quran: 'Amiri Quran', 'Noto Naskh Arabic Variable', serif;
+  --quran: 'KFGQPC Hafs', 'Amiri Quran', 'Noto Naskh Arabic Variable', serif;
 }
 * { margin: 0; box-sizing: border-box; }
 html, body { width: 1200px; height: 630px; overflow: hidden; background: var(--paper); }
@@ -323,8 +326,8 @@ if (todo.length) {
     const { pathname } = new URL(route.request().url());
     if (pathname === '/') return route.fulfill({ contentType: 'text/html', body: SHELL });
     const path = join(ROOT, decodeURIComponent(pathname));
-    if (!path.startsWith(join(ROOT, 'node_modules')) || !existsSync(path)) return route.fulfill({ status: 404 });
-    const type = { '.css': 'text/css', '.woff2': 'font/woff2', '.woff': 'font/woff' }[extname(path)] ?? 'application/octet-stream';
+    if (!(path.startsWith(join(ROOT, 'node_modules')) || pathname === HAFS) || !existsSync(path)) return route.fulfill({ status: 404 });
+    const type = { '.css': 'text/css', '.woff2': 'font/woff2', '.woff': 'font/woff', '.ttf': 'font/ttf' }[extname(path)] ?? 'application/octet-stream';
     return route.fulfill({ contentType: type, body: readFileSync(path) });
   });
 

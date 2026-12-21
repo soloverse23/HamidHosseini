@@ -4,6 +4,16 @@
    All spacing uses logical properties so the same CSS serves LTR and RTL.
    ========================================================================== */
 
+/* The Quran: the King Fahd Complex's Hafs font (v30), served as published —
+   its licence allows copying and distribution but no modification, so it is
+   neither subset nor converted. It is drawn for the KFGQPC text in
+   src/data/quran/arabic.json; Amiri Quran fills in what it lacks (﴿ ﴾). */
+@font-face {
+  font-family: 'KFGQPC Hafs';
+  src: url('../assets/fonts/kfgqpc-hafs-v30.ttf') format('truetype');
+  font-display: swap;
+}
+
 :root {
   --paper: #f7f3ec;
   --paper-2: #efe9de;
@@ -24,7 +34,7 @@
   --font-sans: 'IBM Plex Sans', 'Vazirmatn Variable', system-ui, -apple-system, 'Segoe UI', sans-serif;
   --font-persian: 'Vazirmatn Variable', 'IBM Plex Sans', system-ui, sans-serif;
   --font-naskh: 'Noto Naskh Arabic Variable', 'Vazirmatn Variable', serif;
-  --font-quran: 'Amiri Quran', 'Noto Naskh Arabic Variable', serif;
+  --font-quran: 'KFGQPC Hafs', 'Amiri Quran', 'Noto Naskh Arabic Variable', serif;
 
   --step--1: 0.875rem;
   --step-0: 1.0625rem;
@@ -769,7 +779,7 @@ bdi,
   --font-sans: 'IBM Plex Sans', 'Vazirmatn Variable', system-ui, -apple-system, 'Segoe UI', sans-serif;
   --font-persian: 'Vazirmatn Variable', 'IBM Plex Sans', system-ui, sans-serif;
   --font-naskh: 'Noto Naskh Arabic Variable', 'Vazirmatn Variable', serif;
-  --font-quran: 'Amiri Quran', 'Noto Naskh Arabic Variable', serif;
+  --font-quran: 'KFGQPC Hafs', 'Amiri Quran', 'Noto Naskh Arabic Variable', serif;
 
   --step--1: 0.875rem;
   --step-0: 1.0625rem;

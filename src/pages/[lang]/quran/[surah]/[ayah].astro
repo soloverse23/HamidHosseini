@@ -41,6 +41,8 @@ const cited = citationsOf(meta.n, ayah);
 const fromVerses = cited.filter((c) => c.kind === 'verse');
 const elsewhere = cited.filter((c) => c.kind !== 'verse');
 const ICON: Record<Citation['kind'], 'telegram' | 'file' | 'youtube' | 'quran'> = { note: 'telegram', article: 'file', video: 'youtube', verse: 'quran' };
+// The address a copied verse ends with; see scripts/copy-verse.
+const verseRef = `(سورهٔ ${meta.fa}، آیهٔ ${num('fa', ayah)})`;
 const url = new URL(href('fa', `quran/${meta.n}/${ayah}`), Astro.site).toString();
 ---
 
@@ -88,7 +90,7 @@ const url = new URL(href('fa', `quran/${meta.n}/${ayah}`), Astro.site).toString(
       : {}),
   }}
 >
-  <article class="wrap verse">
+  <article class="wrap verse" data-verse>
     <p class="crumb meta">
       <a href={href(locale, 'quran')}>{s.sections.quran.title}</a>
       <a href={href(locale, `quran/${meta.n}`)}>{n(meta.n)}. {meta.fa}</a>
@@ -98,11 +100,11 @@ const url = new URL(href('fa', `quran/${meta.n}/${ayah}`), Astro.site).toString(
     <h1>{title}</h1>
 
     <p class="verse__ar quran-ar" lang="ar" dir="rtl" translate="no">
-      {ar} <span class="ayah__end">﴿{num('ar', ayah)}﴾</span>
+      <span data-ar>{ar}</span> <span class="ayah__end">۝{num('ar', ayah)}</span>
     </p>
 
     <blockquote class="verse__tr" lang="fa" dir="rtl" translate="no">
-      <p>{v.text}</p>
+      <p data-tr>{v.text}</p>
     </blockquote>
 
     {
@@ -129,6 +131,20 @@ const url = new URL(href('fa', `quran/${meta.n}/${ayah}`), Astro.site).toString(
           </a>
         )
       }
+      <button
+        class="share copy"
+        type="button"
+        data-copy-verse
+        data-ref={verseRef}
+        data-label={s.quran.copyVerse}
+        data-done={s.quran.verseCopied}
+        title={s.quran.copyVerseHint}
+        aria-label={`${s.quran.copyVerseHint} (${verseRef})`}
+      >
+        <Icon name="copy" class="copy__icon" />
+        <Icon name="check" class="copy__done" />
+        <span class="copy__label" aria-live="polite">{s.quran.copyVerse}</span>
+      </button>
       <button class="share" type="button" data-url={url} data-title={title} data-copied={s.quran.copied}>
         <Icon name="external" /> <span>{s.quran.share}</span>
       </button>
@@ -178,9 +194,10 @@ const url = new URL(href('fa', `quran/${meta.n}/${ayah}`), Astro.site).toString(
 </Base>
 
 <script>
+  import '../../../../scripts/copy-verse';
   import { track } from '../../../../lib/analytics';
 
-  document.querySelectorAll<HTMLButtonElement>('.share').forEach((b) =>
+  document.querySelectorAll<HTMLButtonElement>('.share:not([data-copy-verse])').forEach((b) =>
     b.addEventListener('click', async () => {
       const { url, title, copied } = b.dataset;
       track('verse_share', { url });
@@ -270,6 +287,22 @@ const url = new URL(href('fa', `quran/${meta.n}/${ayah}`), Astro.site).toString(
     color: inherit;
     font: inherit;
     cursor: pointer;
+  }
+  .share :global(svg) {
+    width: 1rem;
+    height: 1rem;
+    flex: none;
+  }
+  .copy :global(.copy__done),
+  .copy.is-copied :global(.copy__icon) {
+    display: none;
+  }
+  .copy.is-copied :global(.copy__done) {
+    display: block;
+  }
+  .copy.is-copied {
+    border-color: var(--accent);
+    color: var(--accent);
   }
   .cited ul {
     list-style: none;

@@ -20,7 +20,7 @@ const MAP: Record<string, string> = {
 };
 
 /** Arabic harakat, Quranic annotation marks, tatweel, joiners and direction marks. */
-const DROP = /[ؐ-ًؚ-ٟۖ-ۭـ​-‏‪-‮⁦-⁩﻿]/;
+const DROP = /[ؐ-ًؚ-ٟۖ-ۭ࣓-ࣿـ​-‏‪-‮⁦-⁩﻿]/;
 const DAGGER = 'ٰ';
 
 /**
