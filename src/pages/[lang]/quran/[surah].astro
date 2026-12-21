@@ -3,14 +3,14 @@ import '@fontsource/amiri-quran/400.css';
 import CopyVerse from '../../../components/CopyVerse.astro';
 import Icon from '../../../components/Icon.astro';
 import Tabyin from '../../../components/Tabyin.astro';
-import { LOCALES, LOCALE_META, isRtl, type Locale } from '../../../i18n/locales';
+import { LOCALES, LOCALE_META, type Locale } from '../../../i18n/locales';
 import { t } from '../../../i18n/strings';
 import Base from '../../../layouts/Base.astro';
 import { arabic, noteById, quranFa, surahs, translatedCount } from '../../../lib/data';
 import { personRef } from '../../../lib/schema';
 import { linkRoots } from '../../../lib/glossary';
 import { richNote } from '../../../lib/quran-refs';
-import { date, num, plain } from '../../../lib/format';
+import { num } from '../../../lib/format';
 import { quranOg } from '../../../lib/og';
 import { href } from '../../../lib/paths';
 
@@ -217,7 +217,7 @@ const ticks = Array.from({ length: Math.floor((N - 1) / tickStep) }, (_, i) => (
                     <span data-tr>{v.text}</span>
                     <CopyVerse mode="tr" locale={locale} ref={verseRef(a)} url={verseUrl(a)} />
                   </p>
-                  {(hasNotes || tabyin || v.post) && (
+                  {(hasNotes || tabyin) && (
                     <div class="ayah__foot">
                       {hasNotes && (
                         <details class="fold">
@@ -245,11 +245,6 @@ const ticks = Array.from({ length: Math.floor((N - 1) / tickStep) }, (_, i) => (
                             <Tabyin blocks={tabyin} surah={meta.n} locale={locale} localPost={localPost} kicker={false} />
                           </div>
                         </details>
-                      )}
-                      {v.post && (
-                        <a class="ayah__src" href={`https://t.me/hamidhossaini/${v.post}`} rel="noopener" target="_blank" dir={isRtl(locale) ? 'rtl' : 'ltr'}>
-                          {s.quran.proposedIn} #{plain(locale, v.post)}{v.date && ` · ${date(locale, v.date, 'short')}`}
-                        </a>
                       )}
                     </div>
                   )}
@@ -1288,15 +1283,6 @@ const ticks = Array.from({ length: Math.floor((N - 1) / tickStep) }, (_, i) => (
       translate: 0 -4px;
     }
   }
-  .ayah__src {
-    margin-inline-start: auto;
-    font-size: 0.8rem;
-    color: var(--ink-3);
-    text-decoration: none;
-  }
-  .ayah__src:hover {
-    color: var(--accent);
-  }
 
   .surah__nav {
     display: grid;
@@ -1344,10 +1330,6 @@ const ticks = Array.from({ length: Math.floor((N - 1) / tickStep) }, (_, i) => (
     }
     .picker__list {
       grid-template-columns: 1fr;
-    }
-    .ayah__src {
-      margin-inline-start: 0;
-      flex-basis: 100%;
     }
   }
   @media (max-width: 30rem) {
