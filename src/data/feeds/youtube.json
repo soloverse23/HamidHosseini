@@ -1,6 +1,6 @@
 {
  "source": "youtube",
- "updatedAt": "2026-12-30T16:03:33.116Z",
+ "updatedAt": "2026-12-31T18:41:35.342Z",
  "profiles": {
   "fa": {
    "name": "کلام - سید حمید حسینی",
@@ -36,6 +36,26 @@
  "items": [
   {
    "source": "youtube",
+   "id": "hcrTHfr_9PA",
+   "url": "https://www.youtube.com/shorts/hcrTHfr_9PA",
+   "date": "2026-12-31T16:18:54.000Z",
+   "kind": "short",
+   "lang": "ro",
+   "channel": "ro",
+   "title": "#fyp #românia #revelion #2027 #emotii",
+   "text": "https://www.tiktok.com/@islam.de.ce.si.cum/video/7725488196229909799",
+   "media": [
+    {
+     "kind": "video",
+     "src": "https://i.ytimg.com/vi/hcrTHfr_9PA/hqdefault.jpg",
+     "width": 480,
+     "height": 360
+    }
+   ],
+   "views": 305
+  },
+  {
+   "source": "youtube",
    "id": "wKNG9WKWwDs",
    "url": "https://www.youtube.com/watch?v=wKNG9WKWwDs",
    "date": "2026-12-28T13:10:43.000Z",
@@ -53,7 +73,7 @@
      "duration": 414
     }
    ],
-   "views": 610,
+   "views": 608,
    "series": "islam-why-how",
    "episode": 67
   },
@@ -99,7 +119,7 @@
      "duration": 409
     }
    ],
-   "views": 781,
+   "views": 887,
    "series": "islam-why-how",
    "episode": 67
   },
@@ -122,7 +142,7 @@
      "duration": 449
     }
    ],
-   "views": 389,
+   "views": 399,
    "series": "islam-why-how",
    "episode": 67
   },
@@ -144,7 +164,7 @@
      "height": 360
     }
    ],
-   "views": 1363
+   "views": 1365
   },
   {
    "source": "youtube",
@@ -165,7 +185,7 @@
      "duration": 424
     }
    ],
-   "views": 106,
+   "views": 110,
    "series": "islam-why-how",
    "episode": 66
   },
@@ -188,7 +208,7 @@
      "duration": 748
     }
    ],
-   "views": 1100,
+   "views": 1200,
    "series": "islam-why-how",
    "episode": 68
   },
@@ -1716,7 +1736,7 @@
      "duration": 367
     }
    ],
-   "views": 690,
+   "views": 691,
    "series": "islam-why-how",
    "episode": 57
   },
@@ -1986,7 +2006,7 @@
      "duration": 602
     }
    ],
-   "views": 34,
+   "views": 35,
    "series": "islam-why-how",
    "episode": 55
   },
@@ -2032,7 +2052,7 @@
      "duration": 634
     }
    ],
-   "views": 699,
+   "views": 700,
    "series": "islam-why-how",
    "episode": 55
   },
@@ -2236,7 +2256,7 @@
      "duration": 275
     }
    ],
-   "views": 988,
+   "views": 993,
    "series": "islam-why-how",
    "episode": 53
   },
@@ -2457,7 +2477,7 @@
      "duration": 9406
     }
    ],
-   "views": 122
+   "views": 125
   },
   {
    "source": "youtube",
@@ -2501,7 +2521,7 @@
      "duration": 446
     }
    ],
-   "views": 608,
+   "views": 609,
    "series": "islam-why-how",
    "episode": 51
   },
@@ -2524,7 +2544,7 @@
      "duration": 570
     }
    ],
-   "views": 684,
+   "views": 686,
    "series": "islam-why-how",
    "episode": 51
   },
@@ -2706,7 +2726,7 @@
      "duration": 1834
     }
    ],
-   "views": 26
+   "views": 27
   },
   {
    "source": "youtube",
@@ -2839,7 +2859,7 @@
      "duration": 2952
     }
    ],
-   "views": 592
+   "views": 593
   },
   {
    "source": "youtube",
@@ -3537,7 +3557,7 @@
      "duration": 472
     }
    ],
-   "views": 9200,
+   "views": 9400,
    "series": "islam-why-how",
    "episode": 53
   },
@@ -3905,7 +3925,7 @@
      "duration": 255
     }
    ],
-   "views": 194,
+   "views": 195,
    "series": "islam-why-how",
    "episode": 39
   },
@@ -4043,7 +4063,7 @@
      "duration": 403
     }
    ],
-   "views": 45,
+   "views": 46,
    "series": "islam-why-how",
    "episode": 38
   },
@@ -4066,7 +4086,7 @@
      "duration": 431
     }
    ],
-   "views": 16,
+   "views": 17,
    "series": "islam-why-how",
    "episode": 38
   },
@@ -4112,7 +4132,7 @@
      "duration": 543
     }
    ],
-   "views": 54,
+   "views": 55,
    "series": "islam-why-how",
    "episode": 38
   },
@@ -4227,7 +4247,7 @@
      "duration": 131
     }
    ],
-   "views": 150
+   "views": 151
   },
   {
    "source": "youtube",
@@ -5095,7 +5115,7 @@
      "duration": 150
     }
    ],
-   "views": 133
+   "views": 136
   },
   {
    "source": "youtube",
@@ -5208,7 +5228,7 @@
      "duration": 340
     }
    ],
-   "views": 24,
+   "views": 25,
    "series": "islam-why-how",
    "episode": 29
   },
@@ -5814,7 +5834,7 @@
      "duration": 586
     }
    ],
-   "views": 205,
+   "views": 207,
    "series": "islam-why-how",
    "episode": 42
   },
@@ -6262,7 +6282,7 @@
      "duration": 462
     }
    ],
-   "views": 81,
+   "views": 82,
    "episode": 38,
    "series": "islam-why-how"
   },
@@ -9175,7 +9195,7 @@
      "duration": 185
     }
    ],
-   "views": 607,
+   "views": 608,
    "series": "islam-why-how",
    "episode": 1
   }
